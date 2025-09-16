@@ -145,8 +145,8 @@ class MLTrainingService
 
         // Identify categorical columns BEFORE converting to numeric
         $categoricalColumns = $this->identifyCategoricalColumns($filteredDataset);
-        
-        
+
+
         // Convert numeric strings and apply one-hot encoding
         $processedDataset = $filteredDataset->apply(new NumericStringConverter);
 
@@ -168,7 +168,7 @@ class MLTrainingService
         }
 
         $processedData = new Labeled($samples, $binaryLabels);
-        
+
         return [
             'dataset' => $processedData,
             'one_hot_encoder' => $oneHotEncoder,
@@ -266,7 +266,7 @@ class MLTrainingService
     {
         $sample = $dataset->sample(0);
         $categoricalColumns = [];
-        
+
 
         // Based on the dataset structure: [level, dept, entry_type, age, gender, ...]
         // We know that certain columns should be categorical regardless of their current format
@@ -277,7 +277,7 @@ class MLTrainingService
             12, // study_hours_band
             18, // commute_time_band
         ];
-        
+
         foreach ($sample as $index => $value) {
             // Traditional detection: non-numeric strings
             if (is_string($value) && ! is_numeric($value)) {
@@ -288,7 +288,7 @@ class MLTrainingService
                 $categoricalColumns[] = $index;
             }
         }
-        
+
         // Remove duplicates and sort
         $categoricalColumns = array_unique($categoricalColumns);
         sort($categoricalColumns);
@@ -648,7 +648,7 @@ class MLTrainingService
 
     public function predict(MLModel $model, array $features): array
     {
-        
+
         if (! $model->is_active) {
             throw new RuntimeException('Model is not active');
         }
@@ -660,14 +660,14 @@ class MLTrainingService
         $predictions = [];
         $probabilities = [];
         $dataset = new Unlabeled([$preprocessedFeatures]);
-        
+
 
         foreach ($algorithms as $algorithm) {
             try {
                 $estimator = $this->loadModel($model, $algorithm);
-                
+
                 $prediction = $estimator->predict($dataset)[0];
-                
+
                 $proba = method_exists($estimator, 'proba') ? $estimator->proba($dataset)[0] : null;
 
                 $predictions[$algorithm] = [
@@ -733,7 +733,7 @@ class MLTrainingService
     private function preprocessPredictionFeatures(array $features, MLModel $model): array
     {
         // Log initial input
-        
+
         // Validate input features count
         $expectedFeatureCount = 27; // We expect 27 features (28 total - outcome_sem)
         if (count($features) !== $expectedFeatureCount) {
@@ -753,11 +753,11 @@ class MLTrainingService
 
             // Apply OneHotEncoder if there are categorical columns
             if (! empty($categoricalColumns)) {
-                
+
                 // Get the stored feature schema to understand the expected structure
                 $featureSchema = $model->feature_schema;
                 $expectedFeatureCount = $featureSchema['feature_count'] ?? count($features);
-                
+
 
                 // If we have categorical columns, we need to handle one-hot encoding carefully
                 // For prediction, we need to ensure the same encoding as training
@@ -766,13 +766,13 @@ class MLTrainingService
                     $categoricalColumns,
                     $model
                 );
-                
+
                 $afterOneHot = $processedDataset->sample(0);
             }
 
             // Ensure all values are numeric floats after processing
             $processedSample = $processedDataset->sample(0);
-            
+
             $numericSample = [];
             $stringValuesFound = [];
             foreach ($processedSample as $index => $value) {
@@ -786,11 +786,11 @@ class MLTrainingService
                     $numericSample[] = (float) $converted;
                 }
             }
-            
+
             if (!empty($stringValuesFound)) {
             }
-            
-            
+
+
             // Final validation: ensure ALL values are numeric
             $this->validateAllNumeric($numericSample);
 
@@ -840,7 +840,7 @@ class MLTrainingService
         // Get the stored OneHotEncoder from training
         $featureSchema = $model->feature_schema;
         $serializedEncoder = $featureSchema['one_hot_encoder'] ?? null;
-        
+
         if ($serializedEncoder) {
             try {
                 // Use the exact same encoder that was fitted during training
@@ -851,7 +851,7 @@ class MLTrainingService
                 error_log('Failed to use stored OneHotEncoder: ' . $e->getMessage());
             }
         }
-        
+
         // Fallback: create new encoder (this should be rare)
         try {
             return $dataset->apply(new OneHotEncoder);
@@ -904,44 +904,130 @@ class MLTrainingService
         if (is_string($value)) {
             $mapping = [
                 // Academic departments (from dataset)
-                'MATHEMATICS' => 1, 'MATH' => 1, 'MTH' => 1,
-                'COMPUTER SCIENCE' => 2, 'CS' => 2, 'CSC' => 2,
-                'ENGINEERING' => 3, 'ENG' => 3, 'ENGR' => 3,
-                'PHYSICS' => 4, 'PHY' => 4, 'PHY' => 4,
-                'CHEMISTRY' => 5, 'CHEM' => 5, 'CHM' => 5,
-                'BIOLOGY' => 6, 'BIO' => 6, 'BLG' => 6,
-                'ECONOMICS' => 7, 'ECO' => 7, 'ECON' => 7,
-                'SOCIOLOGY' => 8, 'SOC' => 8,
-                'PSYCHOLOGY' => 9, 'PSY' => 9,
-                'POLITICAL SCIENCE' => 10, 'POLS' => 10,
-                
+
+                'Accounting' => 1, 'ACCOUNTING' => 1,
+'Agricultural Economics' => 2, 'AG ECONOMICS' => 2,
+'Agricultural Extension and Rural Development' => 3, 'AG EXTENSION' => 3,
+'Anatomic Pathology & Forensic Medicine' => 4, 'ANATOMIC PATHOLOGY' => 4,
+'Animal Science' => 5, 'ANIMAL SCIENCE' => 5,
+'Arabic' => 6, 'ARABIC' => 6,
+'Architecture' => 7, 'ARCHITECTURE' => 7,
+'Banking and Finance' => 8, 'BANKING FINANCE' => 8,
+'Biochemistry' => 9, 'BIOCHEMISTRY' => 9,
+'Biological Sciences' => 10, 'BIOLOGICAL SCIENCES' => 10,
+'Biotechnology' => 11, 'BIOTECHNOLOGY' => 11,
+'Broadcasting' => 12, 'BROADCASTING' => 12,
+'Building' => 13, 'BUILDING' => 13,
+'Business Administration' => 14, 'BUSINESS ADMINISTRATION' => 14,
+'Chemical Pathology' => 15, 'CHEMICAL PATHOLOGY' => 15,
+'Christian Religious Studies' => 16, 'CHRISTIAN RELIGIOUS STUDIES' => 16,
+'Clinical Pharmacology and Therapeutics' => 17, 'CLINICAL PHARMACOLOGY' => 17,
+'Clinical Pharmacy and Pharmacy Management' => 18, 'CLINICAL PHARMACY' => 18,
+'Community Medicine' => 19, 'COMMUNITY MEDICINE' => 19,
+'Computer Engineering' => 20, 'COMPUTER ENGINEERING' => 20,
+'Criminology and Security Studies' => 21, 'CRIMINOLOGY SECURITY STUDIES' => 21,
+'Crop Protection' => 22, 'CROP PROTECTION' => 22,
+'Crop Science' => 23, 'CROP SCIENCE' => 23,
+'Economics' => 24, 'ECONOMICS' => 24,
+'Ed Food Nutrition' => 25, 'ED FOOD NUTRITION' => 25,
+                'Education and Arabic' => 26, 'EDUCATION ARABIC' => 26,
+                'Education and Biology' => 27, 'EDUCATION BIOLOGY' => 27,
+                'Education and Chemistry' => 28, 'EDUCATION CHEMISTRY' => 28,
+                'Education and CRS' => 29, 'EDUCATION CRS' => 29,
+                'Education and Economics' => 30, 'EDUCATION ECONOMICS' => 30,
+                'Education and English Language' => 31, 'EDUCATION ENGLISH' => 31,
+                'Education and Geography' => 32, 'EDUCATION GEOGRAPHY' => 32,
+                'Education and Hausa' => 33, 'EDUCATION HAUSA' => 33,
+                'Education and Islamic Studies' => 34, 'EDUCATION ISLAMIC STUDIES' => 34,
+                'Education and Mathematics' => 35, 'EDUCATION MATHEMATICS' => 35,
+                'Education and Physics' => 36, 'EDUCATION PHYSICS' => 36,
+                'Electrical and Electronics Engineering' => 37, 'ELECTRICAL ELECTRONICS ENGINEERING' => 37,
+                'English' => 38, 'ENGLISH' => 38,
+                'Entrepreneurship' => 39, 'ENTREPRENEURSHIP' => 39,
+                'Environmental Management' => 40, 'ENVIRONMENTAL MANAGEMENT' => 40,
+                'Environmental Standards' => 41, 'ENVIRONMENTAL STANDARDS' => 41,
+                'Estate Management' => 42, 'ESTATE MANAGEMENT' => 42,
+                'French' => 43, 'FRENCH' => 43,
+                'Geography and Sustainability Studies' => 44, 'GEOGRAPHY SUSTAINABILITY STUDIES' => 44,
+                'Geology' => 45, 'GEOLOGY' => 45,
+                'Geophysics' => 46, 'GEOPHYSICS' => 46,
+                'Haematology and Blood Transfusion' => 47, 'HAEMATOLOGY BLOOD TRANSFUSION' => 47,
+                'Hausa' => 48, 'HAUSA' => 48,
+                'History and Strategic Studies' => 49, 'HISTORY STRATEGIC STUDIES' => 49,
+                'Human Anatomy' => 50, 'HUMAN ANATOMY' => 50,
+                'Human Physiology' => 51, 'HUMAN PHYSIOLOGY' => 51,
+                'Informatics' => 52, 'INFORMATICS' => 52,
+                'Intelligent Computing' => 53, 'INTELLIGENT COMPUTING' => 53,
+                'Internal Medicine' => 54, 'INTERNAL MEDICINE' => 54,
+                'Industrial Relations & Personnel Management' => 55, 'INDUSTRIAL RELATIONS PERSONNEL MANAGEMENT' => 55,
+                'International Relations & Diplomacy' => 56, 'INTERNATIONAL RELATIONS DIPLOMACY' => 56,
+                'Islamic Studies' => 57, 'ISLAMIC STUDIES' => 57,
+                'Journalism and Media Studies' => 58, 'JOURNALISM MEDIA STUDIES' => 58,
+                'Library and Information Sciences' => 59, 'LIBRARY INFORMATION SCIENCES' => 59,
+                'Linguistics' => 60, 'LINGUISTICS' => 60,
+                'Marketing' => 61, 'MARKETING' => 61,
+                'Mass Communication' => 62, 'MASS COMMUNICATION' => 62,
+                'Mathematics' => 63, 'MATHEMATICS' => 63,
+                'Mechanical Engineering' => 64, 'MECHANICAL ENGINEERING' => 64,
+                'Medical Biochemistry' => 65, 'MEDICAL BIOCHEMISTRY' => 65,
+                'Medical Laboratory Science' => 66, 'MEDICAL LABORATORY SCIENCE' => 66,
+                'Medical Microbiology and Parasitology' => 67, 'MEDICAL MICROBIOLOGY PARASITOLOGY' => 67,
+                'Microbiology' => 68, 'MICROBIOLOGY' => 68,
+                'Nursing' => 69, 'NURSING' => 69,
+                'Obstetrics and Gynaecology' => 70, 'OBSTETRICS GYNAECOLOGY' => 70,
+                'Ophthalmology' => 71, 'OPHTHALMOLOGY' => 71,
+                'Pharmaceutical and Medicinal Chemistry' => 72, 'PHARMACEUTICAL MEDICINAL CHEMISTRY' => 72,
+                'Pharmaceutics and Industrial Pharmacy' => 73, 'PHARMACEUTICS INDUSTRIAL PHARMACY' => 73,
+                'Pharmacognosy Drug Development' => 74, 'PHARMACOGNOSY DRUG DEVELOPMENT' => 74,
+                'Pharmacology and Toxicology' => 75, 'PHARMACOLOGY TOXICOLOGY' => 75,
+                'Pharmaceutical Microbiology and Biotechnology' => 76, 'PHARMACEUTICAL MICROBIOLOGY BIOTECHNOLOGY' => 76,
+                'Physics' => 77, 'PHYSICS' => 77,
+                'Physiotherapy' => 78, 'PHYTHIOTHERAPY' => 78,
+                'Plant Protection' => 79, 'PLANT PROTECTION' => 79,
+                'Political Science' => 80, 'POLITICAL SCIENCE' => 80,
+                'Procurement & Supply Chain Management' => 81, 'PROCUREMENT SUPPLY CHAIN MANAGEMENT' => 81,
+                'Public Administration' => 82, 'PUBLIC ADMINISTRATION' => 82,
+                'Pure and Applied Chemistry' => 83, 'PURE APPLIED CHEMISTRY' => 83,
+                'Quantity Surveying' => 84, 'QUANTITY SURVEYING' => 84,
+                'Sociology' => 85, 'SOCIOLOGY' => 85,
+                'Soil Science' => 86, 'SOIL SCIENCE' => 86,
+                'Statistics' => 87, 'STATISTICS' => 87,
+                'Theater Arts' => 88, 'THEATER ARTS' => 88,
+                'Pediatrics' => 89, 'PEDIATRICS' => 89,
+                'Psychiatry' => 90, 'PSYCHIATRY' => 90,
+                'Radiography' => 91, 'RADIOGRAPHY' => 91,
+                'Radiology' => 92, 'RADIOLOGY' => 92,
+                'Secured Computing' => 93, 'SECURED COMPUTING' => 93,
+                'Surgery' => 94, 'SURGERY' => 94,
+
+
                 // Entry types
-                'UTME' => 1, 'JAMB' => 1,
-                'DE' => 2, 'DIRECT ENTRY' => 2,
-                'TRANSFER' => 3, 'TRANS' => 3,
-                
+                'UTME' => 1, 'JAMB' => 1, 'UTM' => 1, 'Jamb' => 1,
+                'DE' => 2, 'DIRECT ENTRY' => 2, 'Direct Entry' => 2,
+                'TRANSFER' => 3, 'TRANS' => 3, 'Transfer' => 3, 'Trans' => 3,
+
                 // Gender
-                'MALE' => 1, 'M' => 1,
-                'FEMALE' => 2, 'F' => 2,
-                
+                'MALE' => 1, 'M' => 1, 'Male' => 1,
+                'FEMALE' => 2, 'F' => 2, 'Female' => 2,
+
                 // Yes/No values
-                'YES' => 1, 'Y' => 1, 'TRUE' => 1, '1' => 1,
-                'NO' => 0, 'N' => 0, 'FALSE' => 0, '0' => 0,
-                
+                'YES' => 1, 'Y' => 1, 'TRUE' => 1, '1' => 1, 'Yes' => 1, 'yes' => 1,
+                'NO' => 0, 'N' => 0, 'FALSE' => 0, '0' => 0, 'No' => 0, 'no' => 0,
+
                 // Level indicators
                 'HIGH' => 3, 'H' => 3,
                 'MEDIUM' => 2, 'MED' => 2, 'M' => 2,
                 'LOW' => 1, 'L' => 1,
-                
+
                 // Study hours bands
-                '1-2 HOURS' => 1, '1-2' => 1,
-                '3-4 HOURS' => 2, '3-4' => 2,
-                '5-6 HOURS' => 3, '5-6' => 3,
-                '7+ HOURS' => 4, '7+' => 4,
-                
+                '1-2 HOURS' => 1, '1-2' => 1, '1-2 hours' => 1,
+                '3-4 HOURS' => 2, '3-4' => 2, '3-4 hours' => 2,
+                '5-6 HOURS' => 3, '5-6' => 3, '5-6 hours' => 3,
+                '7+ HOURS' => 4, '7+' => 4, '7+hours' => 4,
+
                 // Common level values
                 '100' => 1, '200' => 2, '300' => 3, '400' => 4, '500' => 5,
-                
+
                 // Commute time
                 'LESS THAN 30 MIN' => 1, '<30' => 1,
                 '30-60 MIN' => 2, '30-60' => 2,
@@ -984,10 +1070,10 @@ class MLTrainingService
                 $nonNumericValues[] = ['index' => $index, 'value' => $value, 'type' => gettype($value)];
             }
         }
-        
+
         if (!empty($nonNumericValues)) {
             throw new \RuntimeException('Preprocessing failed: Non-numeric values still present after conversion: ' . json_encode($nonNumericValues));
         }
-        
+
     }
 }

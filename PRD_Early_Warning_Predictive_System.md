@@ -764,22 +764,15 @@ class MLController extends Controller
 ```
 
 *** Sample CSV file
+
+
+
 ```csv
-dept,level,entry_type,age,gender,courses_reg_proxy,repeat_course_count,prior_cgpa_band,self_report_mode,credits_reg_proxy,load_ratio_proxy,attendance_proxy_2wks,missed_ca_count_selfrep,ca_missing_selfrep,study_hours_band,keeps_timetable_likert,revise_24h_likert,past_q_practice_likert,submit_on_time_likert,self_efficacy_likert,commute_time_band,laptop_yesno,internet_reliability_likert,financial_stress_likert,power_reliability_likert,sleep_hours_likert,stress_often_likert,peer_support_likert,miss_reason_likert,outcome_sem
-6,4,1,24,1,5,0,4,1,17,0.71,4,0,0,1,2,2,2,5,4,1,1,4,3,2,2,2,4,3,4
-6,4,1,25,1,4,1,4,1,24,1.00,3,1,1,1,1,1,1,1,3,2,1,5,2,3,2,5,3,1,4
-7,2,1,16,2,8,1,4,1,8,0.33,5,0,0,2,5,4,5,5,5,4,0,5,3,2,5,2,5,3,4
-4,3,1,21,2,13,1,2,1,24,1.00,5,3,3,1,1,5,3,4,3,3,0,3,5,5,5,3,5,1,2
-6,4,1,21,1,5,1,4,1,23,0.96,5,0,0,2,3,2,3,5,5,2,1,5,3,5,3,3,5,4,4
-6,2,1,19,1,12,0,3,1,24,1.00,5,0,0,1,1,1,3,5,5,2,0,3,4,5,3,3,3,2,3
-6,1,1,25,1,5,0,3,1,15,0.63,5,0,0,1,1,1,1,1,1,1,1,1,5,1,1,5,1,5,3
-7,2,1,19,2,8,0,5,1,21,0.88,5,1,1,1,1,2,1,5,4,2,0,1,5,3,5,5,1,5,5
-9,2,1,23,1,8,1,3,1,70,2.92,3,1,1,3,2,4,3,1,1,4,0,2,5,3,1,3,3,3,3
-9,2,1,20,2,10,0,5,1,22,0.92,5,0,0,1,3,2,2,5,5,3,1,4,4,5,4,4,3,1,5
-9,2,1,20,2,9,0,5,1,24,1.00,5,0,0,2,2,2,5,5,3,2,1,3,3,2,5,2,3,1,5
-4,3,1,26,2,2,0,5,1,12,0.50,1,0,0,1,3,3,2,5,5,2,0,3,3,3,3,3,3,3,5
-3,3,1,25,2,9,1,4,1,24,1.00,5,0,0,1,1,2,4,4,5,3,0,3,5,5,5,5,3,5,4
-9,2,1,20,2,11,0,3,1,24,1.00,3,0,0,1,3,4,2,5,5,3,0,3,3,4,5,3,2,3,3
+level,dept,entry_type,age,gender,courses_reg_proxy,repeat_course_count,self_report_mode,credits_reg_proxy,load_ratio_proxy,attendance_proxy_2wks,ca_missing_count,study_hours_band,keeps_timetable_likert,revise_24h_likert,past_q_practice_likert,submit_on_time_likert,self_efficacy_likert,commute_time_band,laptop_yesno,internet_reliability_likert,financial_stress_likert,power_reliability_likert,sleep_hours_likert,stress_often_likert,peer_support_likert,miss_reason_likert,outcome_sem
+"300","MATHEMATICS","UTME",24,"MALE",5,0,1,17,0.71,4,0,0,1,2,2,2,5,4,1,1,4,3,2,2,2,4,3,4
+"300","MATHEMATICS","UTME",25,"MALE",4,1,1,24,1.00,3,0,0,1,3,2,4,5,3,2,1,3,3,2,5,2,3,3,3
+"300","MATHEMATICS","UTME",16,"MALE",8,1,1,8,0.33,5,0,0,2,5,4,5,5,5,3,0,5,5,5,5,5,5,4,5
+"300","MATHEMATICS","UTME",21,"MALE",13,1,1,23,0.96,5,0,0,2,3,2,3,5,5,2,0,3,3,3,5,4,2
 ```
 
 ---

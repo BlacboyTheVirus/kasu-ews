@@ -532,3 +532,6 @@ $pages->assertNoJavascriptErrors()->assertNoConsoleLogs();
 | decoration-slice | box-decoration-slice |
 | decoration-clone | box-decoration-clone |
 </laravel-boost-guidelines>
+
+### PRD 
+PRD file is PRD_Early_Warning_Predictive_System.md

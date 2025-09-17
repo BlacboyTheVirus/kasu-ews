@@ -146,7 +146,6 @@ class MLTrainingService
         // Identify categorical columns BEFORE converting to numeric
         $categoricalColumns = $this->identifyCategoricalColumns($filteredDataset);
 
-
         // Convert numeric strings and apply one-hot encoding
         $processedDataset = $filteredDataset->apply(new NumericStringConverter);
 
@@ -160,11 +159,70 @@ class MLTrainingService
         $samples = $processedDataset->samples();
         $originalLabels = $processedDataset->labels();
         $binaryLabels = [];
+        $failCount = 0;
+        $passCount = 0;
 
+        // First, analyze the target value distribution
+        $numericLabels = [];
         foreach ($originalLabels as $label) {
-            // If outcome_sem <= fail_label then "Fail", else "Pass"
             $numericValue = is_numeric($label) ? (float) $label : 0;
-            $binaryLabels[] = $numericValue <= $failLabel ? 'Fail' : 'Pass';
+            $numericLabels[] = $numericValue;
+        }
+
+        $minValue = min($numericLabels);
+        $maxValue = max($numericLabels);
+        $avgValue = array_sum($numericLabels) / count($numericLabels);
+
+        // Create binary labels
+        foreach ($numericLabels as $numericValue) {
+            // If outcome_sem <= fail_label then "Fail", else "Pass"
+            if ($numericValue <= $failLabel) {
+                $binaryLabels[] = 'Fail';
+                $failCount++;
+            } else {
+                $binaryLabels[] = 'Pass';
+                $passCount++;
+            }
+        }
+
+        // Validate that we have both classes
+        if ($failCount === 0 || $passCount === 0) {
+            throw new InvalidArgumentException(
+                sprintf(
+                    'Invalid failure threshold (%.2f). Target values range from %.2f to %.2f (avg: %.2f). '.
+                    'With threshold %.2f: %d Fail, %d Pass. Both classes must have at least 1 sample for binary classification. '.
+                    'Try a threshold between %.2f and %.2f.',
+                    $failLabel,
+                    $minValue,
+                    $maxValue,
+                    $avgValue,
+                    $failLabel,
+                    $failCount,
+                    $passCount,
+                    $minValue,
+                    $maxValue - 0.1
+                )
+            );
+        }
+
+        // Ensure minimum class balance (at least 5% for minority class)
+        $totalSamples = count($binaryLabels);
+        $minorClassCount = min($failCount, $passCount);
+        $minorClassRatio = $minorClassCount / $totalSamples;
+
+        if ($minorClassRatio < 0.05) {
+            throw new InvalidArgumentException(
+                sprintf(
+                    'Class imbalance too severe. With threshold %.2f: %d Fail (%.1f%%), %d Pass (%.1f%%). '.
+                    'Minority class should be at least 5%% of total samples for reliable training. '.
+                    'Consider adjusting the failure threshold.',
+                    $failLabel,
+                    $failCount,
+                    ($failCount / $totalSamples) * 100,
+                    $passCount,
+                    ($passCount / $totalSamples) * 100
+                )
+            );
         }
 
         $processedData = new Labeled($samples, $binaryLabels);
@@ -266,7 +324,6 @@ class MLTrainingService
     {
         $sample = $dataset->sample(0);
         $categoricalColumns = [];
-
 
         // Based on the dataset structure: [level, dept, entry_type, age, gender, ...]
         // We know that certain columns should be categorical regardless of their current format
@@ -661,7 +718,6 @@ class MLTrainingService
         $probabilities = [];
         $dataset = new Unlabeled([$preprocessedFeatures]);
 
-
         foreach ($algorithms as $algorithm) {
             try {
                 $estimator = $this->loadModel($model, $algorithm);
@@ -737,7 +793,7 @@ class MLTrainingService
         // Validate input features count
         $expectedFeatureCount = 27; // We expect 27 features (28 total - outcome_sem)
         if (count($features) !== $expectedFeatureCount) {
-            throw new \InvalidArgumentException("Expected {$expectedFeatureCount} features, got " . count($features));
+            throw new \InvalidArgumentException("Expected {$expectedFeatureCount} features, got ".count($features));
         }
 
         // Create a temporary unlabeled dataset with the prediction features
@@ -757,7 +813,6 @@ class MLTrainingService
                 // Get the stored feature schema to understand the expected structure
                 $featureSchema = $model->feature_schema;
                 $expectedFeatureCount = $featureSchema['feature_count'] ?? count($features);
-
 
                 // If we have categorical columns, we need to handle one-hot encoding carefully
                 // For prediction, we need to ensure the same encoding as training
@@ -787,9 +842,8 @@ class MLTrainingService
                 }
             }
 
-            if (!empty($stringValuesFound)) {
+            if (! empty($stringValuesFound)) {
             }
-
 
             // Final validation: ensure ALL values are numeric
             $this->validateAllNumeric($numericSample);
@@ -845,10 +899,11 @@ class MLTrainingService
             try {
                 // Use the exact same encoder that was fitted during training
                 $oneHotEncoder = unserialize($serializedEncoder);
+
                 return $dataset->apply($oneHotEncoder);
             } catch (\Exception $e) {
                 // If deserialization or application fails, log and fall back
-                error_log('Failed to use stored OneHotEncoder: ' . $e->getMessage());
+                error_log('Failed to use stored OneHotEncoder: '.$e->getMessage());
             }
         }
 
@@ -906,30 +961,30 @@ class MLTrainingService
                 // Academic departments (from dataset)
 
                 'Accounting' => 1, 'ACCOUNTING' => 1,
-'Agricultural Economics' => 2, 'AG ECONOMICS' => 2,
-'Agricultural Extension and Rural Development' => 3, 'AG EXTENSION' => 3,
-'Anatomic Pathology & Forensic Medicine' => 4, 'ANATOMIC PATHOLOGY' => 4,
-'Animal Science' => 5, 'ANIMAL SCIENCE' => 5,
-'Arabic' => 6, 'ARABIC' => 6,
-'Architecture' => 7, 'ARCHITECTURE' => 7,
-'Banking and Finance' => 8, 'BANKING FINANCE' => 8,
-'Biochemistry' => 9, 'BIOCHEMISTRY' => 9,
-'Biological Sciences' => 10, 'BIOLOGICAL SCIENCES' => 10,
-'Biotechnology' => 11, 'BIOTECHNOLOGY' => 11,
-'Broadcasting' => 12, 'BROADCASTING' => 12,
-'Building' => 13, 'BUILDING' => 13,
-'Business Administration' => 14, 'BUSINESS ADMINISTRATION' => 14,
-'Chemical Pathology' => 15, 'CHEMICAL PATHOLOGY' => 15,
-'Christian Religious Studies' => 16, 'CHRISTIAN RELIGIOUS STUDIES' => 16,
-'Clinical Pharmacology and Therapeutics' => 17, 'CLINICAL PHARMACOLOGY' => 17,
-'Clinical Pharmacy and Pharmacy Management' => 18, 'CLINICAL PHARMACY' => 18,
-'Community Medicine' => 19, 'COMMUNITY MEDICINE' => 19,
-'Computer Engineering' => 20, 'COMPUTER ENGINEERING' => 20,
-'Criminology and Security Studies' => 21, 'CRIMINOLOGY SECURITY STUDIES' => 21,
-'Crop Protection' => 22, 'CROP PROTECTION' => 22,
-'Crop Science' => 23, 'CROP SCIENCE' => 23,
-'Economics' => 24, 'ECONOMICS' => 24,
-'Ed Food Nutrition' => 25, 'ED FOOD NUTRITION' => 25,
+                'Agricultural Economics' => 2, 'AG ECONOMICS' => 2,
+                'Agricultural Extension and Rural Development' => 3, 'AG EXTENSION' => 3,
+                'Anatomic Pathology & Forensic Medicine' => 4, 'ANATOMIC PATHOLOGY' => 4,
+                'Animal Science' => 5, 'ANIMAL SCIENCE' => 5,
+                'Arabic' => 6, 'ARABIC' => 6,
+                'Architecture' => 7, 'ARCHITECTURE' => 7,
+                'Banking and Finance' => 8, 'BANKING FINANCE' => 8,
+                'Biochemistry' => 9, 'BIOCHEMISTRY' => 9,
+                'Biological Sciences' => 10, 'BIOLOGICAL SCIENCES' => 10,
+                'Biotechnology' => 11, 'BIOTECHNOLOGY' => 11,
+                'Broadcasting' => 12, 'BROADCASTING' => 12,
+                'Building' => 13, 'BUILDING' => 13,
+                'Business Administration' => 14, 'BUSINESS ADMINISTRATION' => 14,
+                'Chemical Pathology' => 15, 'CHEMICAL PATHOLOGY' => 15,
+                'Christian Religious Studies' => 16, 'CHRISTIAN RELIGIOUS STUDIES' => 16,
+                'Clinical Pharmacology and Therapeutics' => 17, 'CLINICAL PHARMACOLOGY' => 17,
+                'Clinical Pharmacy and Pharmacy Management' => 18, 'CLINICAL PHARMACY' => 18,
+                'Community Medicine' => 19, 'COMMUNITY MEDICINE' => 19,
+                'Computer Engineering' => 20, 'COMPUTER ENGINEERING' => 20,
+                'Criminology and Security Studies' => 21, 'CRIMINOLOGY SECURITY STUDIES' => 21,
+                'Crop Protection' => 22, 'CROP PROTECTION' => 22,
+                'Crop Science' => 23, 'CROP SCIENCE' => 23,
+                'Economics' => 24, 'ECONOMICS' => 24,
+                'Ed Food Nutrition' => 25, 'ED FOOD NUTRITION' => 25,
                 'Education and Arabic' => 26, 'EDUCATION ARABIC' => 26,
                 'Education and Biology' => 27, 'EDUCATION BIOLOGY' => 27,
                 'Education and Chemistry' => 28, 'EDUCATION CHEMISTRY' => 28,
@@ -1000,7 +1055,6 @@ class MLTrainingService
                 'Secured Computing' => 93, 'SECURED COMPUTING' => 93,
                 'Surgery' => 94, 'SURGERY' => 94,
 
-
                 // Entry types
                 'UTME' => 1, 'JAMB' => 1, 'UTM' => 1, 'Jamb' => 1,
                 'DE' => 2, 'DIRECT ENTRY' => 2, 'Direct Entry' => 2,
@@ -1037,17 +1091,20 @@ class MLTrainingService
             $upperValue = strtoupper(trim($value));
             if (isset($mapping[$upperValue])) {
                 $converted = (float) $mapping[$upperValue];
+
                 return $converted;
             }
 
             // Try to extract numeric parts from strings like "400", "Mathematics", etc.
             if (preg_match('/(\d+)/', $value, $matches)) {
                 $converted = (float) $matches[1];
+
                 return $converted;
             }
 
             // For unknown categorical values, use a hash-based approach
             $hashValue = abs(crc32($upperValue)) % 100; // Limit to 0-99 range
+
             return (float) $hashValue;
         }
 
@@ -1066,13 +1123,13 @@ class MLTrainingService
     {
         $nonNumericValues = [];
         foreach ($values as $index => $value) {
-            if (!is_numeric($value)) {
+            if (! is_numeric($value)) {
                 $nonNumericValues[] = ['index' => $index, 'value' => $value, 'type' => gettype($value)];
             }
         }
 
-        if (!empty($nonNumericValues)) {
-            throw new \RuntimeException('Preprocessing failed: Non-numeric values still present after conversion: ' . json_encode($nonNumericValues));
+        if (! empty($nonNumericValues)) {
+            throw new \RuntimeException('Preprocessing failed: Non-numeric values still present after conversion: '.json_encode($nonNumericValues));
         }
 
     }

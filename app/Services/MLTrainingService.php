@@ -772,9 +772,14 @@ class MLTrainingService
         }
         $pFail = $pFail / count($predictions);
 
+        // Estimate the predicted GPA value based on the classification and probability
+        $failThreshold = (float) $model->fail_label;
+        $estimatedGPA = $this->estimateGPAFromClassification($ensemblePrediction, $pFail, $failThreshold);
+
         return [
             'prediction' => $ensemblePrediction,
             'confidence' => $pFail,
+            'estimated_gpa' => $estimatedGPA,
             'risk_band' => $model->calculateRiskBand($pFail),
             'individual_predictions' => $predictions,
             'best_algorithm' => $bestAlgorithm,
@@ -1132,5 +1137,35 @@ class MLTrainingService
             throw new \RuntimeException('Preprocessing failed: Non-numeric values still present after conversion: '.json_encode($nonNumericValues));
         }
 
+    }
+
+    /**
+     * Estimate GPA value from Pass/Fail classification and probability
+     * Uses 5.0 GPA scale as per university system
+     */
+    private function estimateGPAFromClassification(string $prediction, float $failProbability, float $failThreshold): float
+    {
+        // If prediction is "Pass", estimate GPA above the threshold
+        if ($prediction === 'Pass') {
+            // For Pass predictions, estimate GPA between threshold and 5.0 (max GPA)
+            // Use inverse probability: lower fail probability = higher estimated GPA
+            $passConfidence = 1.0 - $failProbability;
+
+            // Scale between threshold and 5.0 based on confidence
+            $gpaRange = 5.0 - $failThreshold;
+            $estimatedGPA = $failThreshold + ($passConfidence * $gpaRange);
+
+            // Ensure it's within valid bounds
+            return min(5.0, max($failThreshold + 0.01, $estimatedGPA));
+        } else {
+            // For Fail predictions, estimate GPA below the threshold
+            // Higher fail probability = lower estimated GPA
+
+            // Scale between 0.0 and threshold based on fail probability
+            $estimatedGPA = $failThreshold * (1.0 - $failProbability);
+
+            // Ensure it's within valid bounds
+            return max(0.0, min($failThreshold - 0.01, $estimatedGPA));
+        }
     }
 }

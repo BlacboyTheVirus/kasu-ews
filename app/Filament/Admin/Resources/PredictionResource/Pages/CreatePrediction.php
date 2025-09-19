@@ -49,11 +49,19 @@ class CreatePrediction extends CreateRecord
             $trainingService = app(MLTrainingService::class);
             $predictionResult = $trainingService->predict($model, $features);
 
-            // Set the actual prediction results
-            $data['logistic_regression_result'] = $predictionResult['individual_predictions']['logistic_regression'] ?? [];
-            $data['knn_result'] = $predictionResult['individual_predictions']['k_nearest_neighbors'] ?? [];
-            $data['random_forest_result'] = $predictionResult['individual_predictions']['random_forest'] ?? [];
-            $data['ensemble_prediction'] = $predictionResult['prediction'] ?? 0.0;
+            // Transform individual prediction results to include p_fail for compatibility
+            $individualPredictions = $predictionResult['individual_predictions'] ?? [];
+
+            $data['logistic_regression_result'] = $this->transformPredictionResult(
+                $individualPredictions['logistic_regression'] ?? []
+            );
+            $data['knn_result'] = $this->transformPredictionResult(
+                $individualPredictions['k_nearest_neighbors'] ?? []
+            );
+            $data['random_forest_result'] = $this->transformPredictionResult(
+                $individualPredictions['random_forest'] ?? []
+            );
+            $data['ensemble_prediction'] = $predictionResult['prediction'] ?? 'Pass';
             $data['risk_level'] = $predictionResult['risk_band'] ?? 'Low';
 
             // Show success notification
@@ -82,5 +90,40 @@ class CreatePrediction extends CreateRecord
         unset($data['input_data_json'], $data['use_json_input']);
 
         return $data;
+    }
+
+    /**
+     * Transform prediction result to include p_fail for backward compatibility
+     */
+    private function transformPredictionResult(array $result): array
+    {
+        if (empty($result)) {
+            return [];
+        }
+
+        // Extract probability data
+        $probability = $result['probability'] ?? [];
+        $prediction = $result['prediction'] ?? 'Pass';
+
+        // Create the expected structure with p_fail
+        $transformed = [
+            'prediction' => $prediction,
+            'p_fail' => $probability['Fail'] ?? 0.0,
+            'p_pass' => $probability['Pass'] ?? 1.0,
+        ];
+
+        // Add risk level if available
+        if (isset($result['risk'])) {
+            $transformed['risk'] = $result['risk'];
+        }
+
+        // Preserve any other fields
+        foreach ($result as $key => $value) {
+            if (! in_array($key, ['prediction', 'probability'])) {
+                $transformed[$key] = $value;
+            }
+        }
+
+        return $transformed;
     }
 }

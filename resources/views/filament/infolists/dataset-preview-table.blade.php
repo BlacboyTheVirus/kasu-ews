@@ -22,7 +22,7 @@
                     @foreach(array_slice($previewData, 0, 5) as $row)
                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
                             @foreach($row as $cell)
-                                <td class="px-2 py-2 text-sm text-gray-900 dark:text-gray-100 border-r border-gray-200 dark:border-gray-600 last:border-r-0 max-w-20 min-w-16 break-words">
+                                <td class="px-2 py-2 text-sm text-gray-900 dark:text-gray-100 hover:text-gray-900 dark:hover:text-gray-900 border-r border-gray-200 dark:border-gray-600 last:border-r-0 max-w-20 min-w-16 break-words">
                                     <div class="truncate" title="{{ $cell }}">
                                         {{ $cell }}
                                     </div>

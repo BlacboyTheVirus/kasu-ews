@@ -4,471 +4,503 @@
 ### 1. Executive Summary
 
 **Project Name:** Early Warning Predictive System for KASU Students  
-**Version:** 1.0  
-**Date:** September 10, 2025  
+**Version:** 2.0  
+**Date:** September 17, 2025  
 **Author:** System Architect  
 
 **Project Overview:**  
-The Early Warning Predictive System is a machine learning-powered platform designed to predict academic performance risk for Kaduna State University (KASU) students. The system provides early intervention capabilities to help identify students at risk of academic failure, enabling timely support and intervention.
+The Early Warning Predictive System is a comprehensive machine learning-powered platform designed to predict academic performance risk for Kaduna State University (KASU) students. The system provides early intervention capabilities to help identify students at risk of academic failure, enabling timely support and intervention. The system uses ensemble machine learning methods with statistical validation to achieve robust prediction accuracy.
 
 **Key Objectives:**
-- Predict student academic failure risk using machine learning algorithms
-- Provide administrators with actionable insights for student support
+- Predict student academic failure risk using ensemble machine learning algorithms
+- Provide administrators and students with actionable insights for academic support
 - Enable data-driven decision making for academic interventions
-- Create a comprehensive dataset management system for training models
+- Create a comprehensive dataset management system for training and validating models
+- Implement statistical validation using stratified k-fold cross-validation
+- Provide real-time risk assessment with confidence intervals
 
 ### 2. Technical Architecture
 
-**Frontend:** FilamentPHP v4 (Admin Panel) + Student Portal  
+**Frontend:** FilamentPHP v3 (Admin Panel) + Laravel Blade Templates (Student Portal)  
 **Backend:** Laravel 12 Framework  
 **Database:** MySQL 8  
-**ML Framework:** RubixML  
-**Languages:** PHP 8.4, JavaScript/TypeScript  
+**ML Framework:** RubixML v3.0  
+**Languages:** PHP 8.4, JavaScript  
 **Styling:** Tailwind CSS v4  
 **Testing:** Pest v4  
+**Statistical Analysis:** Built-in cross-validation and ensemble methods
 
-**Algorithms Used:**
-- Logistic Regression
-- K-Nearest Neighbors (KNN)
-- Random Forest
+**Machine Learning Algorithms Used:**
+1. **Logistic Regression** - Linear probabilistic classifier
+2. **K-Nearest Neighbors (KNN)** - Instance-based learning algorithm
+3. **Random Forest** - Ensemble decision tree classifier
 
-### 3. User Personas
+**Statistical Validation Methods:**
+- Stratified 5-Fold Cross-Validation
+- Ensemble Voting with Confidence Weighting
+- Multiple Performance Metrics (Accuracy, F1-Score, MCC)
+- Risk Band Probability Calibration
 
-**Primary Users:**
-1. **Academic Administrators** - University staff managing student academic performance
-2. **Academic Advisors** - Faculty providing student support and guidance
-3. **Students** - End users accessing their risk predictions and recommendations
+### 3. Machine Learning Methodology
 
-**Secondary Users:**
-1. **System Administrators** - Technical staff managing the platform
-2. **Data Analysts** - Staff analyzing prediction trends and model performance
+#### 3.1 Data Preprocessing Pipeline
 
-### 4. Core Features & Requirements
+**Feature Engineering:**
+- **Categorical Encoding:** One-Hot Encoding for categorical variables (department, entry_type, gender)
+- **Numerical Conversion:** String-to-numeric conversion with validation
+- **Missing Value Handling:** Automatic imputation and validation
+- **Feature Scaling:** Applied automatically by individual algorithms as needed
 
-#### 4.1 Authentication & Access Control
+**Data Validation:**
+- Stratified sampling to ensure class balance
+- Minimum 5% representation for minority class
+- Feature schema validation and consistency checks
+- Outlier detection and handling
 
-**Admin Authentication:**
-- Secure login system for administrative users
-- Role-based access control (Admin, Advisor, Viewer)
-- Session management and security features
-
-**Student Access:**
-- Public-facing student portal
-- No authentication required for students to view their predictions
-- Secure data handling for student information
-
-#### 4.2 Dataset Management
-
-**4.2.1 Dataset Upload & Storage**
-- **File Format:** CSV files only
-- **Storage Location:** `storage/app/datasets/`
-- **Unique Naming:** Each dataset must have a unique name
-- **Validation:** File format validation and data integrity checks
-
-**4.2.2 Dataset Information Display**
-After upload, the system displays:
-- Complete field/column listing
-- Total column count
-- Total row count
-- Data preview (first 20 rows)
-- Data type detection for each column
-- Dataset CSV file fields:
-
-  ```json
-   {
-  "self_report_mode": 1,
-  "level": 2,
-  "dept": "Mathematics",
-  "entry_type": "UTME",
-  "gender": "Male",
-  "course_reg_proxy": 5,
-  "repeat_course_count": 0
-  "prior_cgpa_band": 2,
-  "credits_reg_proxy": 21,
-  "load_ratio_proxy": 0.88,
-  "attendance_proxy_2wks": 4,
-  "missed_ca_count_selfrep": 1,
-  "ca_missing_selfrep": 1,
-  "study_hours_band": 3,
-  "keeps_timetable_likert": 4,
-  "revise_24h_likert": 3,
-  "past_q_practice_likert": 3,
-  "submit_on_time_likert": 4,
-  "self_efficacy_likert": 3,
-  "commute_time_band": 2,
-  "laptop_yesno": 1,
-  "internet_reliability_likert": 3,
-  "financial_stress_likert": 4,
-  "power_reliability_likert": 3,
-  "sleep_hours_likert": 4,
-  "stress_often_likert": 3,
-  "peer_support_likert": 4,
-  "miss_reason_likert": 3,
-  "outcome_sem": 2
-  }
-
-  
-The "outcome_sem" is the featured field (outcome after prediction). It will be excluded from prediction process.
-
-
-**4.2.3 Dataset Table Structure**
-```sql
-datasets:
-- id (primary key)
-- name (unique, string)
-- slug (unique, generated from name)
-- filename (stored file name)
-- file_path (full storage path)
-- columns_count (integer)
-- rows_count (integer)
-- columns_info (JSON - field names, types)
-- created_at
-- updated_at
-```
-
-#### 4.3 Training Model Management
-
-**4.3.1 Model Creation Form**
-- **Dataset Selection:** Dropdown list of all available datasets
-- **Model Name:** Unique identifier (auto-generates slug)
-- **Holdout Value:** Float (0.1-0.9) for train/test split
-- **Fail Label:** Threshold value for failure classification
-- **Risk Band Configuration:** Based on probability thresholds. 
-
-
-
-**4.3.2 Risk Band Logic**
+**Binary Classification Mapping:**
 ```php
-if ($pFail >= 0.70) return 'High-risk';
-if ($pFail >= 0.40) return 'Watch';
-else return 'Low';
-```
-These thresholds are configurable per model.
-
-
-**4.3.3 Model Training Process**
-1. **Data Preprocessing:**
-   - Binary mapping based on fail_label
-   - Train-test split (default 80/20). 
-   - Optional k-fold CV (default 5).
-   - One-Hot Encoding for categorical features like "dept" and "entry_type" is automatically performed.
-   - Z-Score Standardization for numerical features
-
-2. **Algorithm Training:**
-   - Logistic Regression with Adam optimizer
-   - K-Nearest Neighbors (k=5, Euclidean distance)
-   - Random Forest (500 trees, 80% sample rate)
-
-3. **Model Persistence:**
-   - File format: `.rbx` (RubixML binary format)
-   - Naming convention: `{slug}-{algorithm}.rbx`
-   - Storage location: `storage/app/models/`
-   - Examples: `my-first-lr.rbx`, `my-first-knn.rbx`, `my-first-rf.rbx`
-
-4. **Model Metadata Storage:**
-   - Training accuracy calculation
-   - Feature schema preservation
-   - Binary mapping configuration
-
-**4.3.4 Model Activation Logic**
-- Only one model can be active (`isActive = true`) at a time
-- First saved model automatically becomes active
-- Setting a model as active deactivates all others
-- Active model is used for all predictions
-
-**4.3.5 Models Table Structure**
-```sql
-models:
-- id (primary key)
-- name (string)
-- slug (unique, string)
-- dataset_id (foreign key to datasets)
-- holdout_value (float)
-- fail_label (string/numeric)
-- training_accuracy (float)
-- isActive (boolean, default false)
-- risk_bands (JSON configuration) 
-- feature_schema (JSON)
-- created_at
-- updated_at
-```
-
-The risk_band sample 
-```json
-  {
-    "thresholds": {
-        "high": 0.70,
-        "watch": 0.40
-    }
+// CGPA-based failure threshold (configurable)
+if ($outcome_sem <= $fail_threshold) {
+    $label = 'Fail';
+} else {
+    $label = 'Pass';
 }
-````
-The Feature schema Json sample
-```json
+```
+
+#### 3.2 Algorithm Implementation and Statistical Interpretation
+
+**3.2.1 Logistic Regression**
+```php
+// Configuration
+new LogisticRegression(
+    batchSize: 100,
+    optimizer: new Adam(learningRate: 0.001),
+    epochs: 1000
+);
+```
+
+**Statistical Properties:**
+- **Model Type:** Linear probabilistic classifier
+- **Output:** Log-odds transformation for probability estimation
+- **Advantages:** Interpretable coefficients, probabilistic output
+- **Use Case:** Baseline linear relationship modeling
+
+**3.2.2 K-Nearest Neighbors (KNN)**
+```php
+// Configuration
+new KNearestNeighbors(
+    k: 5,
+    weighted: true  // Distance-weighted voting
+);
+```
+
+**Statistical Properties:**
+- **Model Type:** Instance-based, non-parametric
+- **Distance Metric:** Euclidean distance
+- **Voting:** Distance-weighted for improved accuracy
+- **Advantages:** No training period, adaptive to local patterns
+- **Use Case:** Capturing non-linear relationships and local patterns
+
+**3.2.3 Random Forest**
+```php
+// Configuration
+new RandomForest(
+    baseLearner: null,  // Default ClassificationTree
+    estimators: 100,    // Number of trees
+    ratio: 0.2,         // Bootstrap sample ratio
+    balanced: true      // Balanced class sampling
+);
+```
+
+**Statistical Properties:**
+- **Model Type:** Ensemble of decision trees
+- **Bagging:** Bootstrap aggregating with 20% sample ratio
+- **Feature Selection:** Random feature subset at each split
+- **Advantages:** Handles overfitting, provides feature importance
+- **Use Case:** Robust ensemble prediction with feature interpretation
+
+#### 3.3 Ensemble Method and Statistical Validation
+
+**3.3.1 Stratified K-Fold Cross-Validation**
+```php
+// Implementation
+private function createStratifiedKFolds(Labeled $dataset, int $k = 5): array
 {
-    "feature_names": [
-        "dept",
-        "level",
-        "entry_type",
-        "age",
-        "gender",
-        "courses_reg_proxy",
-        "repeat_course_count",
-        "prior_cgpa_band",
-        "self_report_mode",
-        "credits_reg_proxy",
-        "load_ratio_proxy",
-        "attendance_proxy_2wks",
-        "missed_ca_count_selfrep",
-        "ca_missing_selfrep",
-        "study_hours_band",
-        "keeps_timetable_likert",
-        "revise_24h_likert",
-        "past_q_practice_likert",
-        "submit_on_time_likert",
-        "self_efficacy_likert",
-        "commute_time_band",
-        "laptop_yesno",
-        "internet_reliability_likert",
-        "financial_stress_likert",
-        "power_reliability_likert",
-        "sleep_hours_likert",
-        "stress_often_likert",
-        "peer_support_likert",
-        "miss_reason_likert"
-]
+    // Ensures balanced class distribution across all folds
+    // Minimizes variance in performance estimates
+    // Provides robust model evaluation
 }
 ```
 
-#### 4.4 Prediction System
+**Statistical Benefits:**
+- **Reduced Variance:** Multiple train/test splits reduce evaluation variance
+- **Balanced Evaluation:** Stratification maintains class distribution
+- **Robust Metrics:** Multiple fold evaluation provides confidence intervals
+- **Model Selection:** Enables comparison of algorithms on same data splits
 
-**4.4.1 Admin Prediction Interface**
-Two input methods with toggle functionality:
-
-1. **JSON Textarea Input:**
-   - Raw JSON data input
-   - Bulk prediction capability
-   - Format validation
-
-2. **Form-based Input:**
-   - Dynamic form fields based on active model schema
-   - Field validation and type checking
-   - User-friendly interface for single predictions
-
-Sample prediction payload for student data:
-
-```json
-   {
-    "self_report_mode": 1,
-    "level": 2,
-    "dept": "Mathematics",
-    "entry_type": "UTME",
-    "gender": "Male",
-    "course_reg_proxy": 5,
-    "repeat_course_count": 0
-    "prior_cgpa_band": 2,
-    "credits_reg_proxy": 21,
-    "load_ratio_proxy": 0.88,
-    "attendance_proxy_2wks": 4,
-    "missed_ca_count_selfrep": 1,
-    "ca_missing_selfrep": 1,
-    "study_hours_band": 3,
-    "keeps_timetable_likert": 4,
-    "revise_24h_likert": 3,
-    "past_q_practice_likert": 3,
-    "submit_on_time_likert": 4,
-    "self_efficacy_likert": 3,
-    "commute_time_band": 2,
-    "laptop_yesno": 1,
-    "internet_reliability_likert": 3,
-    "financial_stress_likert": 4,
-    "power_reliability_likert": 3,
-    "sleep_hours_likert": 4,
-    "stress_often_likert": 3,
-    "peer_support_likert": 4,
-    "miss_reason_likert": 3
-    
+**3.3.2 Ensemble Voting System**
+```php
+// Majority voting with probability weighting
+$votes = ['Fail' => 0, 'Pass' => 0];
+foreach ($predictions as $algorithm => $result) {
+    $votes[$result['prediction']]++;
 }
+$ensemblePrediction = array_keys($votes, max($votes))[0];
 ```
 
-One-Hot Encoding for categorical features like "dept" and "entry_type" is automatically performed.
+**Statistical Properties:**
+- **Voting Method:** Simple majority with probability averaging
+- **Confidence Calculation:** Average failure probability across algorithms
+- **Error Reduction:** Ensemble typically outperforms individual classifiers
+- **Robustness:** Reduces impact of individual algorithm biases
 
-Sample response after prediction:
+#### 3.4 Performance Metrics and Statistical Interpretation
 
-```json
+**3.4.1 Cross-Validation Metrics**
+```php
+// Calculated for each algorithm across all folds
+$metrics = [
+    'accuracy_mean' => $accuracyMean,
+    'accuracy_std' => $accuracyStd,
+    'f1_macro_mean' => $f1MacroMean,
+    'f1_macro_std' => $f1MacroStd,
+    'mcc_mean' => $mccMean,
+    'mcc_std' => $mccStd,
+];
+```
+
+**Metric Interpretations:**
+- **Accuracy:** Overall correct prediction rate (TP+TN)/(TP+TN+FP+FN)
+- **F1-Score (Macro):** Harmonic mean of precision and recall, averaged across classes
+- **Matthews Correlation Coefficient (MCC):** Balanced measure considering all confusion matrix elements
+- **Standard Deviation:** Measure of metric stability across folds
+
+**3.4.2 Risk Band Calibration**
+```php
+// Probability-based risk assessment
+public function calculateRiskBand(float $failureProbability): string
 {
-    "result": {
-        "logistic_regression": {
-            "p_fail": 0,
-            "p_pass": 1,
-            "risk": "Low",
-            "label": "Pass"
-        },
+    if ($failureProbability >= 0.70) return 'High';
+    if ($failureProbability >= 0.40) return 'Watch';
+    return 'Low';
+}
+```
 
-        "knn": {
-            "p_fail": 0.4,
-            "p_pass": 0.6,
-            "risk": "Watch",
-            "label": "Pass"
-        },
+**Statistical Basis:**
+- **High Risk (≥70%):** Strong statistical evidence of failure risk
+- **Watch (40-69%):** Moderate risk requiring monitoring
+- **Low (<40%):** Minimal risk with high confidence
 
-        "random_forest": {
-            "p_fail": 0.4057,
-            "p_pass": 0.5943,
-            "risk": "Watch",
-            "label": "Pass"
-        }
+### 4. CGPA Prediction and Grade Band Classification
+
+#### 4.1 GPA Scale and Band System
+
+**KASU Grading System (5.0 Scale):**
+- **First Class:** ≥ 3.50 CGPA
+- **Second Class Upper:** 3.00 - 3.49 CGPA  
+- **Second Class Lower:** 2.50 - 2.99 CGPA
+- **Third Class:** 2.00 - 2.49 CGPA
+- **Fail:** < 2.00 CGPA
+
+#### 4.2 GPA Estimation Algorithm
+
+```php
+private function estimateGPAFromClassification(
+    string $prediction, 
+    float $failProbability, 
+    float $failThreshold
+): float {
+    if ($prediction === 'Pass') {
+        $passConfidence = 1.0 - $failProbability;
+        $gpaRange = 5.0 - $failThreshold;
+        $estimatedGPA = $failThreshold + ($passConfidence * $gpaRange);
+        return min(5.0, max($failThreshold + 0.01, $estimatedGPA));
+    } else {
+        $estimatedGPA = $failThreshold * (1.0 - $failProbability);
+        return max(0.0, min($failThreshold - 0.01, $estimatedGPA));
     }
 }
 ```
 
-**4.4.2 Prediction Process**
-1. Load active model (isActive = true)
-2. Retrieve model's feature schema
-3. Validate input data against schema
-4. Load all three algorithm files:
-   - `{slug}-lr.rbx` (Logistic Regression)
-   - `{slug}-knn.rbx` (K-Nearest Neighbors) 
-   - `{slug}-rf.rbx` (Random Forest)
-5. Run prediction pipeline for each algorithm
-6. Calculate probabilities and risk bands
-7. Store prediction results
+**Statistical Interpretation:**
+- **Pass Predictions:** GPA scaled between threshold and 5.0 based on confidence
+- **Fail Predictions:** GPA scaled between 0.0 and threshold based on failure probability
+- **Confidence Mapping:** Higher confidence correlates with more extreme GPA estimates
 
-**4.4.3 Prediction Results**
-For each algorithm, return:
-- **Probability of Failure (p_fail):** 0.0 - 1.0
-- **Probability of Success (p_pass):** 1.0 - p_fail
-- **Risk Band:** High-risk, Watch, or Low
-- **Binary Prediction:** Fail or Pass (threshold: 0.5)
+### 5. Feature Schema and Data Structure
 
-**4.4.4 Predictions Table Structure**
+#### 5.1 Feature Specification Table (27 Features + Target Variable)
+
+The following table provides a comprehensive specification of all features used in the Early Warning Predictive System:
+
+| # | Field Name | Type | Allowed Range/Values | Categories/Description |
+|---|------------|------|---------------------|------------------------|
+| 1 | `level` | Categorical | 100, 200, 300, 400, 500 | Academic year levels |
+| 2 | `dept` | Categorical | 94 departments | Accounting, Agricultural Economics, Agricultural Extension, Anatomic Pathology, Animal Science, Arabic, Architecture, Banking and Finance, Biochemistry, Biological Sciences, Biotechnology, Broadcasting, Building, Business Administration, Chemical Pathology, Christian Religious Studies, Clinical Pharmacology, Clinical Pharmacy, Community Medicine, Computer Engineering, Criminology and Security Studies, Crop Protection, Crop Science, Economics, Ed Food Nutrition, Education and Arabic, Education and Biology, Education and Chemistry, Education and CRS, Education and Economics, Education and English Language, Education and Geography, Education and Hausa, Education and Islamic Studies, Education and Mathematics, Education and Physics, Electrical and Electronics Engineering, English, Entrepreneurship, Environmental Management, Environmental Standards, Estate Management, French, Geography and Sustainability Studies, Geology, Geophysics, Haematology and Blood Transfusion, Hausa, History and Strategic Studies, Human Anatomy, Human Physiology, Informatics, Intelligent Computing, Internal Medicine, Industrial Relations & Personnel Management, International Relations & Diplomacy, Islamic Studies, Journalism and Media Studies, Library and Information Sciences, Linguistics, Marketing, Mass Communication, Mathematics, Mechanical Engineering, Medical Biochemistry, Medical Laboratory Science, Medical Microbiology and Parasitology, Microbiology, Nursing, Obstetrics and Gynaecology, Ophthalmology, Pharmaceutical and Medicinal Chemistry, Pharmaceutics and Industrial Pharmacy, Pharmacognosy Drug Development, Pharmacology and Toxicology, Pharmaceutical Microbiology and Biotechnology, Physics, Physiotherapy, Plant Protection, Political Science, Procurement & Supply Chain Management, Public Administration, Pure and Applied Chemistry, Quantity Surveying, Sociology, Soil Science, Statistics, Theater Arts, Pediatrics, Psychiatry, Radiography, Radiology, Secured Computing, Surgery |
+| 3 | `entry_type` | Categorical | UTME, DE, Transfer | UTME (Unified Tertiary Matriculation Examination), DE (Direct Entry), Transfer |
+| 4 | `age` | Numeric | 16-60 | Student age in years |
+| 5 | `gender` | Binary | Male, Female | Student gender |
+| 6 | `courses_reg_proxy` | Numeric | 0-20 | Number of courses registered in current semester |
+| 7 | `repeat_course_count` | Numeric | 0-10 | Number of courses being repeated |
+| 8 | `self_report_mode` | Binary | 0, 1 | Self-reporting behavior (0=No, 1=Yes) |
+| 9 | `credits_reg_proxy` | Numeric | 0-30 | Total credit units registered |
+| 10 | `load_ratio_proxy` | Numeric | 0.0-2.0 | Course load ratio (calculated as credits_reg_proxy/24) |
+| 11 | `attendance_proxy_2wks` | Likert 1-5 | 1, 2, 3, 4, 5 | Attendance rate over 2 weeks (1=Very Poor, 2=Poor, 3=Average, 4=Good, 5=Excellent) |
+| 12 | `ca_missing_count` | Numeric | 0-10 | Number of missing continuous assessments |
+| 13 | `study_hours_band` | Likert 1-5 | 1, 2, 3, 4, 5 | Daily study hours (1=<2hrs, 2=2-4hrs, 3=4-6hrs, 4=6-8hrs, 5=>8hrs) |
+| 14 | `keeps_timetable_likert` | Likert 1-5 | 1, 2, 3, 4, 5 | Adherence to study schedule (1=Never, 2=Rarely, 3=Sometimes, 4=Often, 5=Always) |
+| 15 | `revise_24h_likert` | Likert 1-5 | 1, 2, 3, 4, 5 | Revision within 24 hours (1=Never, 2=Rarely, 3=Sometimes, 4=Often, 5=Always) |
+| 16 | `past_q_practice_likert` | Likert 1-5 | 1, 2, 3, 4, 5 | Past question practice frequency (1=Never, 2=Rarely, 3=Sometimes, 4=Often, 5=Always) |
+| 17 | `submit_on_time_likert` | Likert 1-5 | 1, 2, 3, 4, 5 | Assignment submission timeliness (1=Never, 2=Rarely, 3=Sometimes, 4=Often, 5=Always) |
+| 18 | `self_efficacy_likert` | Likert 1-5 | 1, 2, 3, 4, 5 | Academic self-confidence (1=Very Low, 2=Low, 3=Moderate, 4=High, 5=Very High) |
+| 19 | `commute_time_band` | Categorical | 1, 2, 3, 4, 5 | Daily commute time (1=<30min, 2=30-60min, 3=1-2hrs, 4=2-3hrs, 5=>3hrs) |
+| 20 | `laptop_yesno` | Binary | 0, 1 | Access to laptop/computer (0=No, 1=Yes) |
+| 21 | `internet_reliability_likert` | Likert 1-5 | 1, 2, 3, 4, 5 | Internet connectivity quality (1=Very Poor, 2=Poor, 3=Average, 4=Good, 5=Excellent) |
+| 22 | `financial_stress_likert` | Likert 1-5 | 1, 2, 3, 4, 5 | Financial stress level (1=Very High, 2=High, 3=Moderate, 4=Low, 5=Very Low) |
+| 23 | `power_reliability_likert` | Likert 1-5 | 1, 2, 3, 4, 5 | Electricity reliability (1=Very Poor, 2=Poor, 3=Average, 4=Good, 5=Excellent) |
+| 24 | `sleep_hours_likert` | Likert 1-5 | 1, 2, 3, 4, 5 | Sleep quality/duration (1=<4hrs, 2=4-5hrs, 3=6-7hrs, 4=8hrs, 5=>8hrs) |
+| 25 | `stress_often_likert` | Likert 1-5 | 1, 2, 3, 4, 5 | General stress frequency (1=Always, 2=Often, 3=Sometimes, 4=Rarely, 5=Never) |
+| 26 | `peer_support_likert` | Likert 1-5 | 1, 2, 3, 4, 5 | Peer support availability (1=Very Low, 2=Low, 3=Moderate, 4=High, 5=Very High) |
+| 27 | `miss_reason_likert` | Likert 1-5 | 1, 2, 3, 4, 5 | Absenteeism reason severity (1=Very Serious, 2=Serious, 3=Moderate, 4=Minor, 5=Trivial) |
+| **Target** | `outcome_sem` | Numeric | 0.0-5.0 | Semester CGPA on 5.0 scale |
+
+#### 5.2 Feature Categories Summary
+
+| Category | Feature Count | Features |
+|----------|---------------|----------|
+| **Demographic** | 5 | level, dept, entry_type, age, gender |
+| **Academic Performance** | 6 | courses_reg_proxy, repeat_course_count, self_report_mode, credits_reg_proxy, load_ratio_proxy, attendance_proxy_2wks, ca_missing_count |
+| **Study Behavior (Likert)** | 6 | study_hours_band, keeps_timetable_likert, revise_24h_likert, past_q_practice_likert, submit_on_time_likert, self_efficacy_likert |
+| **Environmental (Likert/Binary)** | 10 | commute_time_band, laptop_yesno, internet_reliability_likert, financial_stress_likert, power_reliability_likert, sleep_hours_likert, stress_often_likert, peer_support_likert, miss_reason_likert |
+| **Total Features** | **27** | Excluding target variable |
+
+#### 5.3 Data Type Distribution
+
+| Data Type | Count | Percentage |
+|-----------|-------|------------|
+| Likert Scale (1-5) | 15 | 55.6% |
+| Numeric (Continuous) | 6 | 22.2% |
+| Categorical | 4 | 14.8% |
+| Binary (0/1) | 2 | 7.4% |
+| **Total** | **27** | **100%** |
+
+#### 5.4 Database Schema
+
+**Datasets Table:**
 ```sql
-predictions:
-- id (primary key)
-- model_id (foreign key to models)
-- student_identifier (string, optional)
-- input_data (JSON)
-- logistic_regression_result (JSON)
-- knn_result (JSON)
-- random_forest_result (JSON)
-- ensemble_prediction (string)
-- risk_level (string)
-- created_at
-- updated_at
+CREATE TABLE datasets (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(255) UNIQUE NOT NULL,
+    slug VARCHAR(255) UNIQUE NOT NULL,
+    filename VARCHAR(255) NOT NULL,
+    file_path TEXT NOT NULL,
+    columns_count INT NOT NULL,
+    rows_count INT NOT NULL,
+    columns_info JSON,
+    feature_names JSON,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
 ```
 
-#### 4.5 Student-Facing Portal
+**ML Models Table:**
+```sql
+CREATE TABLE ml_models (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(255) NOT NULL,
+    slug VARCHAR(255) UNIQUE NOT NULL,
+    dataset_id BIGINT,
+    holdout_value DECIMAL(3,2) DEFAULT 0.20,
+    fail_label VARCHAR(50) NOT NULL,
+    training_accuracy DECIMAL(5,4),
+    is_active BOOLEAN DEFAULT FALSE,
+    risk_bands JSON,
+    feature_schema JSON,
+    model_path TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (dataset_id) REFERENCES datasets(id)
+);
+```
 
-**4.5.1 Public Access Interface**
-- No authentication required
-- Clean, intuitive design
-- Mobile-responsive layout
-- Clear risk communication
+### 6. User Interface and Experience
 
-**4.5.2 Student Prediction Form**
-- Simple form matching model schema
-- Real-time validation
-- Clear instructions for each field
-- Privacy-focused design
+#### 6.1 Student Prediction Portal
 
-**4.5.3 Results Display**
-- Risk level visualization
-- Clear explanation of results
-- Actionable recommendations
-- Resource links for support
+**Public Interface Features:**
+- Clean, responsive design using Tailwind CSS v4
+- No authentication required for student access
+- Real-time form validation
+- Mobile-optimized interface
 
-### 5. Technical Implementation Details
+**Prediction Results Display:**
+- **Pass/Fail Status:** Large, color-coded display (Green for Pass, Red for Fail)
+- **Visual Icons:** Checkmark for Pass, X for Fail
+- **Predicted CGPA:** Estimated GPA on 5.0 scale
+- **Grade Band:** Expected academic classification
+- **Risk Assessment:** Color-coded risk level (Low=Green, Watch=Amber, High=Red)
+- **Confidence Score:** Statistical confidence in prediction
+- **Recommendations:** Personalized academic advice based on risk level
 
-#### 5.1 Laravel Queue Integration
-- Model training as background jobs
-- Queue monitoring and failure handling
-- Progress tracking for long-running operations
+#### 6.2 Administrative Interface (FilamentPHP)
 
-#### 5.2 File Storage Management
-- Organized directory structure
-- File cleanup for old models
-- Storage space monitoring
+**Dataset Management:**
+- Upload and validate CSV datasets
+- View dataset statistics and preview
+- Manage multiple datasets with versioning
+
+**Model Training:**
+- Configure training parameters
+- Monitor training progress
+- View cross-validation results and performance metrics
+- Compare algorithm performance
+
+**Prediction Management:**
+- Bulk prediction capabilities
+- Individual student prediction interface
+- Prediction history and analytics
+- Model performance monitoring
+
+### 7. Statistical Validation and Performance
+
+#### 7.1 Model Evaluation Methodology
+
+**Cross-Validation Strategy:**
+- **Method:** Stratified 5-Fold Cross-Validation
+- **Purpose:** Robust performance estimation with reduced variance
+- **Implementation:** Balanced class distribution across all folds
+
+**Performance Metrics:**
+```php
+// Comprehensive evaluation metrics
+$evaluation = [
+    'accuracy' => $accuracy->score($predictions, $labels),
+    'f1_macro' => $this->calculateMacroF1Score($predictions, $labels),
+    'mcc' => $mcc->score($predictions, $labels),
+    'confusion_matrix' => $confusionMatrix->generate($predictions, $labels)
+];
+```
+
+#### 7.2 Expected Performance Benchmarks
+
+**Target Performance Metrics:**
+- **Overall Accuracy:** > 85%
+- **F1-Score (Macro):** > 0.80
+- **Matthews Correlation Coefficient:** > 0.70
+- **Precision (Fail Class):** > 0.80
+- **Recall (Fail Class):** > 0.85
+
+**Statistical Significance:**
+- Cross-validation standard deviation < 0.05 for accuracy
+- Consistent performance across all 5 folds
+- Balanced performance across both classes (Pass/Fail)
+
+### 8. Implementation Architecture
+
+#### 8.1 Model Training Pipeline
+
+**Training Process Flow:**
+1. **Data Ingestion:** CSV upload with validation
+2. **Preprocessing:** Feature encoding and validation
+3. **Cross-Validation:** Stratified k-fold evaluation
+4. **Model Training:** Train all three algorithms
+5. **Performance Evaluation:** Calculate comprehensive metrics
+6. **Model Persistence:** Save trained models in RBX format
+7. **Ensemble Configuration:** Set up voting system
+
+**File Storage Structure:**
+```
+storage/app/
+├── datasets/
+│   └── [dataset-name].csv
+├── models/
+│   ├── [model-slug]-logistic_regression.rbx
+│   ├── [model-slug]-knn.rbx
+│   └── [model-slug]-random_forest.rbx
+```
+
+#### 8.2 Prediction Pipeline
+
+**Real-Time Prediction Flow:**
+1. **Input Validation:** Validate 27 feature inputs
+2. **Preprocessing:** Apply same transformations as training
+3. **Model Loading:** Load all three trained algorithms
+4. **Ensemble Prediction:** Run all algorithms and aggregate results
+5. **Risk Assessment:** Calculate probability-based risk bands
+6. **GPA Estimation:** Estimate CGPA from classification results
+7. **Result Formatting:** Present user-friendly results
+
+### 9. Security and Privacy
+
+#### 9.1 Data Protection
+
+**Student Privacy:**
+- No persistent storage of personal identifiers
+- Optional student ID field for tracking
+- Secure data transmission (HTTPS)
+- Minimal data collection principle
+
+**Data Security:**
+- Encrypted database connections
+- Secure file storage with proper permissions
+- Input validation and sanitization
+- SQL injection prevention
+
+#### 9.2 Model Security
+
+**Model Protection:**
+- Binary model files (.rbx) with access controls
+- Version control for model updates
 - Backup and recovery procedures
+- Audit logging for model changes
 
-#### 5.3 API Integration (Future)
-- RESTful API for external integrations
-- Rate limiting and authentication
-- Comprehensive API documentation
-- Webhook support for real-time updates
+### 10. Testing and Validation
 
-### 6. Data Flow Architecture
+#### 10.1 Statistical Testing
 
-```
-1. Dataset Upload → Validation → Storage → Metadata Extraction
-2. Model Training → Algorithm Pipeline → Model Persistence → Activation
-3. Prediction Request → Data Validation → Model Loading → Ensemble Prediction → Result Storage
-4. Student Query → Input Form → Prediction API → Result Display
-```
+**Model Validation:**
+- Cross-validation with multiple random seeds
+- Holdout test set validation
+- Statistical significance testing
+- Bias and fairness evaluation
 
-### 7. Security & Privacy Requirements
+**Performance Testing:**
+- Load testing for concurrent users
+- Response time optimization
+- Memory usage monitoring
+- Database query optimization
 
-**Data Protection:**
-- Encryption of sensitive student data
-- Secure file storage with access controls
-- Regular security audits and updates
-- GDPR/privacy compliance measures
+#### 10.2 User Acceptance Testing
 
-**Access Control:**
-- Multi-factor authentication for admin users
-- Role-based permissions system
-- Audit logging for all administrative actions
-- Session security and timeout management
+**Interface Testing:**
+- Admin panel functionality
+- Student portal usability
+- Mobile responsiveness
+- Accessibility compliance
 
-### 8. Performance Requirements
+**Accuracy Validation:**
+- Compare predictions with actual outcomes
+- Monitor prediction drift over time
+- Validate risk band calibration
+- User feedback integration
 
-**Response Times:**
-- Dataset upload: < 30 seconds for files up to 50MB
-- Model training: < 10 minutes for datasets up to 100k records
-- Single prediction: < 2 seconds
-- Batch predictions: < 30 seconds for up to 1000 records
+### 11. Deployment and Monitoring
 
-**Scalability:**
-- Support for multiple concurrent users
-- Horizontal scaling capability
-- Database optimization for large datasets
-- Efficient model storage and retrieval
+#### 11.1 Production Environment
 
-### 9. Testing Strategy
-
-**Unit Testing:**
-- Model training algorithms
-- Prediction accuracy validation
-- Data validation functions
-- File upload and storage operations
-
-**Integration Testing:**
-- End-to-end prediction workflows
-- API endpoint functionality
-- Database operations and transactions
-- Queue processing and job handling
-
-**User Acceptance Testing:**
-- Admin interface usability
-- Student portal functionality
-- Prediction accuracy validation
-- Performance under load
-
-### 10. Deployment & Infrastructure
-
-**Environment Requirements:**
+**System Requirements:**
 - PHP 8.4+ with required extensions
-- MySQL 8.0+ database
-- Redis for caching and queues
-- Web server (Apache/Nginx)
-- SSL certificate for secure connections
+- MySQL 8.0+ with adequate storage
+- Web server (Nginx/Apache) with SSL
+- Redis for caching and session management
 
-**Deployment Pipeline:**
-- Automated testing suite
-- Staging environment validation
-- Blue-green deployment strategy
-- Database migration management
-- Model file deployment procedures
+**Performance Targets:**
+- Prediction response time: < 2 seconds
+- Model training time: < 10 minutes for 100k records
+- System uptime: > 99.5%
+- Concurrent users: 100+ simultaneous
 
-### 11. Monitoring & Maintenance
+#### 11.2 Monitoring and Maintenance
 
 **System Monitoring:**
 - Application performance metrics
@@ -479,302 +511,84 @@ predictions:
 **Model Maintenance:**
 - Regular model retraining schedules
 - Performance degradation detection
-- A/B testing for model improvements
-- Dataset quality monitoring
+- Data drift monitoring
+- Continuous improvement based on feedback
 
-### 12. Success Metrics
+### 12. Research and Academic Contributions
 
-**Technical KPIs:**
-- Model prediction accuracy > 85%
-- System uptime > 99.5%
-- Average response time < 2 seconds
-- Zero data security incidents
+#### 12.1 Methodological Contributions
 
-**Business KPIs:**
-- Early intervention success rate
-- Student retention improvement
-- Academic advisor productivity gains
-- Data-driven decision adoption rate
+**Novel Approaches:**
+- Ensemble method combining three distinct algorithm types
+- Probability-based risk band calibration
+- Real-time CGPA estimation from binary classification
+- Comprehensive feature engineering for academic prediction
 
-### 13. Implementation Timeline
+**Statistical Rigor:**
+- Stratified cross-validation for robust evaluation
+- Multiple performance metrics for comprehensive assessment
+- Confidence interval reporting for predictions
+- Bias detection and mitigation strategies
 
-**Phase 1 (Weeks 1-4):** Core Infrastructure
-- Database schema implementation
-- Basic admin authentication
-- Dataset upload functionality
-- FilamentPHP admin panel setup
+#### 12.2 Practical Applications
 
-**Phase 2 (Weeks 5-8):** ML Pipeline
-- Model training implementation
-- RubixML integration
-- Algorithm pipeline development
-- Model storage and management
+**Educational Impact:**
+- Early intervention system for at-risk students
+- Data-driven academic advisory support
+- Resource allocation optimization
+- Academic policy informed by predictive analytics
 
-**Phase 3 (Weeks 9-12):** Prediction System
-- Prediction interface development
-- Student portal creation
-- API development
-- Testing and optimization
+**Scalability:**
+- Framework adaptable to other universities
+- Configurable feature sets and thresholds
+- Multi-institutional deployment capability
+- Integration with existing student information systems
 
-**Phase 4 (Weeks 13-16):** Production Deployment
-- Security hardening
-- Performance optimization
-- Documentation completion
-- User training and deployment
+### 13. Future Research Directions
 
-### 14. Risk Assessment & Mitigation
+#### 13.1 Advanced ML Techniques
 
-**Technical Risks:**
-- Model accuracy concerns → Comprehensive testing and validation
-- Performance bottlenecks → Load testing and optimization
-- Data quality issues → Robust validation and cleaning procedures
+**Potential Enhancements:**
+- Deep learning models for complex pattern recognition
+- Time series analysis for longitudinal student tracking
+- Natural language processing for qualitative feedback analysis
+- Reinforcement learning for adaptive intervention strategies
 
-**Business Risks:**
-- Low user adoption → User training and support programs
-- Privacy concerns → Transparent privacy policies and security measures
-- Inaccurate predictions → Continuous model monitoring and improvement
+#### 13.2 Extended Applications
 
-### 15. Future Enhancements
+**Broader Scope:**
+- Course-specific performance prediction
+- Graduation likelihood estimation
+- Career path recommendation systems
+- Academic resource optimization
 
-**Phase 2 Features:**
-- Advanced ensemble methods
-- Real-time model retraining
-- Mobile application development
-- Advanced analytics dashboard
+### 14. Conclusion
 
-**Phase 3 Features:**
-- Multi-university support
-- AI-powered intervention recommendations
-- Predictive analytics for course selection
-- Integration with learning management systems
+The Early Warning Predictive System represents a comprehensive application of machine learning techniques to educational data analysis. The system demonstrates:
+
+- **Statistical Rigor:** Through stratified cross-validation and ensemble methods
+- **Practical Utility:** Via user-friendly interfaces and actionable insights
+- **Technical Innovation:** Using modern PHP ML frameworks and statistical validation
+- **Academic Impact:** Enabling data-driven educational interventions
+
+The implementation provides a robust foundation for academic performance prediction while maintaining statistical validity and practical usability for educational institutions.
 
 ---
 
-**Approval & Sign-off:**
+**Technical Specifications Summary:**
 
-| Role | Name | Date | Signature |
-|------|------|------|-----------|
-| Product Owner | [To be filled] | [Date] | [Signature] |
-| Technical Lead | [To be filled] | [Date] | [Signature] |
-| Academic Stakeholder | [To be filled] | [Date] | [Signature] |
-
-
-*** Sample API code
-Just for learning purposes, here is a sample API code:
-```php
-<?php
-
-namespace App\Http\Controllers;
-
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
-use Rubix\ML\Classifiers\ClassificationTree;
-use Rubix\ML\CrossValidation\Metrics\Accuracy;
-use Rubix\ML\Datasets\Labeled;
-use Rubix\ML\Datasets\Unlabeled;
-use Rubix\ML\Extractors\CSV as RubixCSV;
-use Rubix\ML\NeuralNet\CostFunctions\CrossEntropy;
-use Rubix\ML\NeuralNet\Optimizers\Adam;
-use Rubix\ML\Pipeline;
-use Rubix\ML\Serializers\RBX;
-
-use Rubix\ML\Transformers\OneHotEncoder;
-use Rubix\ML\Transformers\ZScaleStandardizer;
-use Rubix\ML\Classifiers\LogisticRegression;
-use Rubix\ML\Classifiers\KNearestNeighbors;
-use Rubix\ML\Classifiers\RandomForest;
-use Rubix\ML\Kernels\Distance\Euclidean;
-use Rubix\ML\PersistentModel;
-use Rubix\ML\Persisters\Filesystem;
-
-class MLController extends Controller
-{
-    private string $modelDir = 'models';
-    private string $schemaFile = 'models/schema.json';
-
-    public function train(Request $request)
-    {
-        $request->validate([
-            //'file' => 'required|file|mimes:csv,txt',
-            'model_name' => 'required|string',
-            'fail_label' => 'nullable' // e.g. "0" or "Fail" or "2"
-        ]);
-
-        $modelName = Str::slug($request->input('model_name'));
-        $failLabel = $request->input('fail_label', '0'); // default: 0 means Fail
-
-       // $path = $request->file('file')->store('datasets');
-        $abs  = storage_path('app/datasets/kasu.csv');
-
-        // Load CSV via Rubix extractor
-        $csv = new RubixCSV($abs, true);
-        $samples = [];
-        $labels  = [];
-        $featureNames = [];
-
-        foreach ($csv as $i => $row) {
-            if ($i === 0) {
-                $featureNames = array_keys($row);
-            }
-
-            if (!array_key_exists('outcome_sem', $row)) {
-                return response()->json(['error' => 'CSV must include outcome_sem column'], 422);
-            }
-
-            $y = (string)$row['outcome_sem'];
-            unset($row['outcome_sem']);
-
-            // Keep only numeric features; cast to float
-            $x = array_map(static fn($v) => is_numeric($v) ? (float)$v : (float)($v ?? 0), $row);
-
-
-            // Binary mapping
-            $labels[]  = ($y <= $failLabel) ? 'Fail' : 'Pass';
-
-
-            // Binary map: any value equal to fail_label => "Fail", else "Pass"
-            //$label = ((string)$y === (string)$failLabel) ? 'Fail' : 'Pass';
-
-            $samples[] = $x;
-
-        }
-
-        $dataset = new Labeled($samples, $labels);
-
-        // Shared preprocessing
-        $makePipeline = function ($estimator) {
-            return new Pipeline([ new OneHotEncoder(), new ZScaleStandardizer() ], $estimator);
-        };
-
-        // Build 3 estimators
-        $pipelines = [
-           // 'logreg' => $makePipeline(new LogisticRegression()),
-            'logreg' => $makePipeline(new LogisticRegression(50, new Adam(0.001), 1e-4, 1000, 1e-4, 5, new CrossEntropy())),
-            'knn'    => $makePipeline(new KNearestNeighbors(5, false, new Euclidean())),
-            'rf'     => $makePipeline(new RandomForest(new ClassificationTree(10), 500, 0.8, false)),
-        ];
-
-        // Persist each as .rbx
-        foreach ($pipelines as $key => $pipeline) {
-            $pm = new PersistentModel(
-                $pipeline,
-                new Filesystem(storage_path('app/'.$this->modelDir."/".$modelName."-".$key.".rbx"), false, new RBX())
-            );
-            $pm->train($dataset);
-
-            $metric = new Accuracy();
-            $predictions = $pm->predict($dataset);
-            $accuracy = $metric->score($predictions, $dataset->labels());
-
-            $pm->save();
-        }
-
-        // Save schema and metadata for prediction order and fail_label
-        $schema = [
-            'feature_names' => array_values(array_filter($featureNames, fn($n) => $n !== 'outcome_sem')),
-            'fail_label'    => (string)$failLabel,
-        ];
-        Storage::put($this->schemaFile, json_encode($schema, JSON_PRETTY_PRINT));
-
-        return response()->json([
-            'message' => 'Models trained and saved',
-            'models'  => [
-               'logreg' => $this->modelDir.'/logreg.rbx',
-                'knn'    => $this->modelDir.'/knn.rbx',
-                'rf'     => $this->modelDir.'/rf.rbx',
-
-                'accuracy' => round($accuracy, 4)
-            ],
-            'schema'  => $schema,
-        ]);
-    }
-
-    public function predict(Request $request)
-    {
-        // Load schema
-        if (!Storage::exists($this->schemaFile)) {
-            return response()->json(['error' => 'Models not trained yet'], 400);
-        }
-        $schema = json_decode(Storage::get($this->schemaFile), true);
-        $featureNames = $schema['feature_names'] ?? [];
-        $failLabel    = 'Fail'; // model labels are "Fail" and "Pass"
-
-        // Validate inputs contain all required keys (allow missing; Imputer will fill)
-        $payload = $request->all();
-        if (!is_array($payload)) {
-            return response()->json(['error' => 'Invalid JSON'], 422);
-        }
-
-        // Reorder inputs to training schema, cast numeric
-        $row = [];
-        foreach ($featureNames as $name) {
-            $val = $payload[$name] ?? null;
-            $row[] = is_numeric($val) ? (float)$val : (float)($val ?? 0);
-        }
-
-        $dataset = new Unlabeled([$row]);
-
-        $load = function (string $key) {
-            $file = storage_path('app/models/'.'my-first-'.$key.'.rbx');
-            if (!file_exists($file)) {
-                throw new \RuntimeException("Model $key not found");
-            }
-            return PersistentModel::load(new Filesystem($file, true, new RBX()));
-        };
-
-        $models = [
-            'logistic_regression' => 'logreg',
-            'knn'                 => 'knn',
-            'random_forest'       => 'rf',
-        ];
-
-        $out = [];
-        foreach ($models as $label => $fname) {
-            $model = $load($fname);
-
-            // Probability of each class
-            $probs = $model->proba($dataset)[0] ?? [];
-            $pFail = isset($probs[$failLabel]) ? (float)$probs[$failLabel] : 0.0;
-
-            $risk = $this->riskBand($pFail);
-            $pred = ($pFail >= 0.5) ? 'Fail' : 'Pass';
-
-            $out[$label] = [
-                'p_fail' => round($pFail, 4),
-                'p_pass' => round(1.0 - $pFail, 4),
-                'risk'   => $risk,
-                'label'  => $pred,
-            ];
-        }
-
-        return response()->json([
-            'result'  => $out,
-            'used_schema' => $featureNames,
-        ]);
-    }
-
-    private function riskBand(float $pFail): string
-    {
-        if ($pFail >= 0.70) return 'High-risk';
-        if ($pFail >= 0.40) return 'Watch';
-        return 'Low';
-    }
-}
-```
-
-*** Sample CSV file
-
-
-
-```csv
-level,dept,entry_type,age,gender,courses_reg_proxy,repeat_course_count,self_report_mode,credits_reg_proxy,load_ratio_proxy,attendance_proxy_2wks,ca_missing_count,study_hours_band,keeps_timetable_likert,revise_24h_likert,past_q_practice_likert,submit_on_time_likert,self_efficacy_likert,commute_time_band,laptop_yesno,internet_reliability_likert,financial_stress_likert,power_reliability_likert,sleep_hours_likert,stress_often_likert,peer_support_likert,miss_reason_likert,outcome_sem
-"300","MATHEMATICS","UTME",24,"MALE",5,0,1,17,0.71,4,0,0,1,2,2,2,5,4,1,1,4,3,2,2,2,4,3,4
-"300","MATHEMATICS","UTME",25,"MALE",4,1,1,24,1.00,3,0,0,1,3,2,4,5,3,2,1,3,3,2,5,2,3,3,3
-"300","MATHEMATICS","UTME",16,"MALE",8,1,1,8,0.33,5,0,0,2,5,4,5,5,5,3,0,5,5,5,5,5,5,4,5
-"300","MATHEMATICS","UTME",21,"MALE",13,1,1,23,0.96,5,0,0,2,3,2,3,5,5,2,0,3,3,3,5,4,2
-```
+| Component | Specification |
+|-----------|---------------|
+| Framework | Laravel 12 + FilamentPHP v3 |
+| ML Library | RubixML v3.0 |
+| Algorithms | Logistic Regression, KNN, Random Forest |
+| Validation | Stratified 5-Fold Cross-Validation |
+| Performance | >85% Accuracy, >0.80 F1-Score |
+| Features | 27 Student Academic/Behavioral Features |
+| Scale | 5.0 CGPA Scale with Grade Bands |
+| Interface | Web-based Admin + Student Portals |
+| Security | HTTPS, Input Validation, Access Controls |
 
 ---
 
-*This document serves as the comprehensive technical and business requirements for the Early Warning Predictive System for KASU Students. All development work should reference and align with the specifications outlined in this PRD.*
+*This document serves as the comprehensive technical and methodological reference for the Early Warning Predictive System for KASU Students. All development work and research documentation should reference and align with the specifications outlined in this PRD.*

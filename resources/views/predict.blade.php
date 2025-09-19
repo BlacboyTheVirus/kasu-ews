@@ -41,7 +41,7 @@
         <!-- Prediction Form -->
         <form method="POST" action="{{ route('predict.submit') }}" class="bg-white shadow-lg rounded-lg p-6">
             @csrf
-            
+
             <!-- Basic Information Section -->
             <div class="mb-8">
                 <h2 class="text-xl font-semibold text-gray-900 mb-4">Basic Information</h2>
@@ -52,13 +52,9 @@
                                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                                placeholder="e.g., STUD001">
                     </div>
-                    
-                    <div>
-                        <label for="age" class="block text-sm font-medium text-gray-700 mb-2">Age <span class="text-red-500">*</span></label>
-                        <input type="number" id="age" name="age" value="{{ old('age') }}" min="16" max="60" required
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
-                    </div>
-                    
+
+
+
                     <div>
                         <label for="level" class="block text-sm font-medium text-gray-700 mb-2">Academic Level <span class="text-red-500">*</span></label>
                         <select id="level" name="level" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
@@ -67,18 +63,10 @@
                             <option value="200" {{ old('level') == '200' ? 'selected' : '' }}>200 Level</option>
                             <option value="300" {{ old('level') == '300' ? 'selected' : '' }}>300 Level</option>
                             <option value="400" {{ old('level') == '400' ? 'selected' : '' }}>400 Level</option>
+                            <option value="500" {{ old('level') == '500' ? 'selected' : '' }}>500 Level</option>
                         </select>
                     </div>
-                    
-                    <div>
-                        <label for="gender" class="block text-sm font-medium text-gray-700 mb-2">Gender <span class="text-red-500">*</span></label>
-                        <select id="gender" name="gender" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
-                            <option value="">Select Gender</option>
-                            <option value="Male" {{ old('gender') == 'Male' ? 'selected' : '' }}>Male</option>
-                            <option value="Female" {{ old('gender') == 'Female' ? 'selected' : '' }}>Female</option>
-                        </select>
-                    </div>
-                    
+
                     <div>
                         <label for="dept" class="block text-sm font-medium text-gray-700 mb-2">Department <span class="text-red-500">*</span></label>
                         <select id="dept" name="dept" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
@@ -95,7 +83,7 @@
                             <option value="History" {{ old('dept') == 'History' ? 'selected' : '' }}>History</option>
                         </select>
                     </div>
-                    
+
                     <div>
                         <label for="entry_type" class="block text-sm font-medium text-gray-700 mb-2">Entry Type <span class="text-red-500">*</span></label>
                         <select id="entry_type" name="entry_type" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
@@ -105,6 +93,22 @@
                             <option value="Transfer" {{ old('entry_type') == 'Transfer' ? 'selected' : '' }}>Transfer</option>
                         </select>
                     </div>
+
+                    <div>
+                        <label for="age" class="block text-sm font-medium text-gray-700 mb-2">Age <span class="text-red-500">*</span></label>
+                        <input type="number" id="age" name="age" value="{{ old('age') }}" min="16" max="60" required
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label for="gender" class="block text-sm font-medium text-gray-700 mb-2">Gender <span class="text-red-500">*</span></label>
+                        <select id="gender" name="gender" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Select Gender</option>
+                            <option value="Male" {{ old('gender') == 'Male' ? 'selected' : '' }}>Male</option>
+                            <option value="Female" {{ old('gender') == 'Female' ? 'selected' : '' }}>Female</option>
+                        </select>
+                    </div>
+
                 </div>
             </div>
 
@@ -117,45 +121,53 @@
                         <input type="number" id="courses_reg_proxy" name="courses_reg_proxy" value="{{ old('courses_reg_proxy') }}" min="0" max="20" required
                                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
                     </div>
-                    
+
                     <div>
                         <label for="repeat_course_count" class="block text-sm font-medium text-gray-700 mb-2">Number of Repeat Courses <span class="text-red-500">*</span></label>
                         <input type="number" id="repeat_course_count" name="repeat_course_count" value="{{ old('repeat_course_count') }}" min="0" max="10" required
                                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
                     </div>
-                    
+
+
+
+                        <input type="hidden" name="self_report_mode" value=1>
+
+
+
+
                     <div>
                         <label for="credits_reg_proxy" class="block text-sm font-medium text-gray-700 mb-2">Total Credit Units <span class="text-red-500">*</span></label>
-                        <input type="number" id="credits_reg_proxy" name="credits_reg_proxy" value="{{ old('credits_reg_proxy') }}" min="0" max="30" step="0.1" required
+                        <input type="number" id="credits_reg_proxy" name="credits_reg_proxy" value="{{ old('credits_reg_proxy') }}" min="4" max="24" step="1" required
                                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
                     </div>
-                    
+
+
+
                     <div>
-                        <label for="load_ratio_proxy" class="block text-sm font-medium text-gray-700 mb-2">Course Load Ratio <span class="text-red-500">*</span></label>
-                        <input type="number" id="load_ratio_proxy" name="load_ratio_proxy" value="{{ old('load_ratio_proxy') }}" min="0" max="2" step="0.1" required
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        <label for="attendance_proxy_2wks" class="block text-sm font-medium text-gray-700 mb-2">% of classes attended in the last two weeks?<span class="text-red-500">*</span></label>
+                        <select id="attendance_proxy_2wks" name="attendance_proxy_2wks" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Select Percentage</option>
+                            <option value="1" {{ old('attendance_proxy_2wks') == '1' ? 'selected' : '' }}>&lt; 20%</option>
+                            <option value="2" {{ old('attendance_proxy_2wks') == '2' ? 'selected' : '' }}>20-39%</option>
+                            <option value="3" {{ old('attendance_proxy_2wks') == '3' ? 'selected' : '' }}>40-59%</option>
+                            <option value="4" {{ old('attendance_proxy_2wks') == '4' ? 'selected' : '' }}>60-80%</option>
+                            <option value="5" {{ old('attendance_proxy_2wks') == '5' ? 'selected' : '' }}> &gt; 80%</option>
+                        </select>
                     </div>
-                    
+
+
+
+
+
                     <div>
-                        <label for="attendance_proxy_2wks" class="block text-sm font-medium text-gray-700 mb-2">Classes Attended (Last 2 weeks) <span class="text-red-500">*</span></label>
-                        <input type="number" id="attendance_proxy_2wks" name="attendance_proxy_2wks" value="{{ old('attendance_proxy_2wks') }}" min="0" max="14" required
-                               class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
-                    </div>
-                    
-                    <div>
-                        <label for="ca_missing_count" class="block text-sm font-medium text-gray-700 mb-2">Missing Continuous Assessments <span class="text-red-500">*</span></label>
+                        <label for="ca_missing_count" class="block text-sm font-medium text-gray-700 mb-2">No. of Missed Continuous Assessments <span class="text-red-500">*</span></label>
                         <input type="number" id="ca_missing_count" name="ca_missing_count" value="{{ old('ca_missing_count') }}" min="0" max="10" required
                                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
                     </div>
-                    
-                    <div>
-                        <label for="self_report_mode" class="block text-sm font-medium text-gray-700 mb-2">Self-Report Mode <span class="text-red-500">*</span></label>
-                        <select id="self_report_mode" name="self_report_mode" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
-                            <option value="">Select</option>
-                            <option value="0" {{ old('self_report_mode') == '0' ? 'selected' : '' }}>No</option>
-                            <option value="1" {{ old('self_report_mode') == '1' ? 'selected' : '' }}>Yes</option>
-                        </select>
-                    </div>
+
+
+
+
                 </div>
             </div>
 
@@ -164,13 +176,14 @@
                 <h2 class="text-xl font-semibold text-gray-900 mb-4">Study Habits & Behaviors</h2>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                        <label for="study_hours_band" class="block text-sm font-medium text-gray-700 mb-2">Daily Study Hours <span class="text-red-500">*</span></label>
+                        <label for="study_hours_band" class="block text-sm font-medium text-gray-700 mb-2">Daily Study Hours Outside Class <span class="text-red-500">*</span></label>
                         <select id="study_hours_band" name="study_hours_band" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
                             <option value="">Select Study Hours</option>
-                            <option value="0-2" {{ old('study_hours_band') == '0-2' ? 'selected' : '' }}>0-2 hours</option>
-                            <option value="3-5" {{ old('study_hours_band') == '3-5' ? 'selected' : '' }}>3-5 hours</option>
-                            <option value="6-8" {{ old('study_hours_band') == '6-8' ? 'selected' : '' }}>6-8 hours</option>
-                            <option value="9+" {{ old('study_hours_band') == '9+' ? 'selected' : '' }}>9+ hours</option>
+                            <option value="1" {{ old('study_hours_band') == '1' ? 'selected' : '' }}>0-5 hours</option>
+                            <option value="2" {{ old('study_hours_band') == '2' ? 'selected' : '' }}>6-10 hours</option>
+                            <option value="3" {{ old('study_hours_band') == '3' ? 'selected' : '' }}>11-15 hours</option>
+                            <option value="4" {{ old('study_hours_band') == '4' ? 'selected' : '' }}>16-20 hours</option>
+                            <option value="5" {{ old('study_hours_band') == '5' ? 'selected' : '' }}> >20 hours</option>
                         </select>
                     </div>
 
@@ -244,10 +257,10 @@
                         <label for="commute_time_band" class="block text-sm font-medium text-gray-700 mb-2">Daily Commute Time <span class="text-red-500">*</span></label>
                         <select id="commute_time_band" name="commute_time_band" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
                             <option value="">Select Commute Time</option>
-                            <option value="0-30min" {{ old('commute_time_band') == '0-30min' ? 'selected' : '' }}>0-30 minutes</option>
-                            <option value="31-60min" {{ old('commute_time_band') == '31-60min' ? 'selected' : '' }}>31-60 minutes</option>
-                            <option value="61-90min" {{ old('commute_time_band') == '61-90min' ? 'selected' : '' }}>61-90 minutes</option>
-                            <option value="90min+" {{ old('commute_time_band') == '90min+' ? 'selected' : '' }}>90+ minutes</option>
+                            <option value="1" {{ old('commute_time_band') == 1 ? 'selected' : '' }}>&lt; 15 minutes</option>
+                            <option value="2" {{ old('commute_time_band') == 2 ? 'selected' : '' }}>15-30 minutes</option>
+                            <option value="3" {{ old('commute_time_band') == 3 ? 'selected' : '' }}>31-60 minutes</option>
+                            <option value="4" {{ old('commute_time_band') == 4 ? 'selected' : '' }}>&gt; 60 minutes</option>
                         </select>
                     </div>
 
@@ -273,6 +286,18 @@
                     </div>
 
                     <div>
+                        <label for="financial_stress_likert" class="block text-sm font-medium text-gray-700 mb-2">Effect of Financial Stress on my Study this Semester <span class="text-red-500">*</span></label>
+                        <select id="financial_stress_likert" name="financial_stress_likert" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Rate 1-5</option>
+                            <option value="1" {{ old('financial_stress_likert') == '1' ? 'selected' : '' }}>1 - Very Low</option>
+                            <option value="2" {{ old('financial_stress_likert') == '2' ? 'selected' : '' }}>2 - Low</option>
+                            <option value="3" {{ old('financial_stress_likert') == '3' ? 'selected' : '' }}>3 - Moderate</option>
+                            <option value="4" {{ old('financial_stress_likert') == '4' ? 'selected' : '' }}>4 - High</option>
+                            <option value="5" {{ old('financial_stress_likert') == '5' ? 'selected' : '' }}>5 - Very High</option>
+                        </select>
+                    </div>
+
+                    <div>
                         <label for="power_reliability_likert" class="block text-sm font-medium text-gray-700 mb-2">Power Supply Reliability <span class="text-red-500">*</span></label>
                         <select id="power_reliability_likert" name="power_reliability_likert" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
                             <option value="">Rate 1-5</option>
@@ -284,17 +309,7 @@
                         </select>
                     </div>
 
-                    <div>
-                        <label for="financial_stress_likert" class="block text-sm font-medium text-gray-700 mb-2">Financial Stress Level <span class="text-red-500">*</span></label>
-                        <select id="financial_stress_likert" name="financial_stress_likert" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
-                            <option value="">Rate 1-5</option>
-                            <option value="1" {{ old('financial_stress_likert') == '1' ? 'selected' : '' }}>1 - Very Low</option>
-                            <option value="2" {{ old('financial_stress_likert') == '2' ? 'selected' : '' }}>2 - Low</option>
-                            <option value="3" {{ old('financial_stress_likert') == '3' ? 'selected' : '' }}>3 - Moderate</option>
-                            <option value="4" {{ old('financial_stress_likert') == '4' ? 'selected' : '' }}>4 - High</option>
-                            <option value="5" {{ old('financial_stress_likert') == '5' ? 'selected' : '' }}>5 - Very High</option>
-                        </select>
-                    </div>
+
                 </div>
             </div>
 
@@ -315,7 +330,7 @@
                     </div>
 
                     <div>
-                        <label for="stress_often_likert" class="block text-sm font-medium text-gray-700 mb-2">How often do you feel stressed? <span class="text-red-500">*</span></label>
+                        <label for="stress_often_likert" class="block text-sm font-medium text-gray-700 mb-2">I feel stressed about Academics most days? <span class="text-red-500">*</span></label>
                         <select id="stress_often_likert" name="stress_often_likert" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
                             <option value="">Rate 1-5</option>
                             <option value="1" {{ old('stress_often_likert') == '1' ? 'selected' : '' }}>1 - Never</option>
@@ -339,7 +354,7 @@
                     </div>
 
                     <div>
-                        <label for="miss_reason_likert" class="block text-sm font-medium text-gray-700 mb-2">How often do you miss classes for non-academic reasons? <span class="text-red-500">*</span></label>
+                        <label for="miss_reason_likert" class="block text-sm font-medium text-gray-700 mb-2">Do you miss classes for non-academic reasons? <span class="text-red-500">*</span></label>
                         <select id="miss_reason_likert" name="miss_reason_likert" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
                             <option value="">Rate 1-5</option>
                             <option value="1" {{ old('miss_reason_likert') == '1' ? 'selected' : '' }}>1 - Never</option>

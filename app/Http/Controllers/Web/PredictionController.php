@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\PredictionFormRequest;
 use App\Models\MLModel;
 use App\Services\MLTrainingService;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PredictionController extends Controller
@@ -17,8 +16,8 @@ class PredictionController extends Controller
     {
         // Get the active model for feature schema
         $model = MLModel::where('is_active', true)->first();
-        
-        if (!$model) {
+
+        if (! $model) {
             abort(503, 'No active prediction model available. Please try again later.');
         }
 
@@ -30,8 +29,8 @@ class PredictionController extends Controller
         try {
             // Get the active model
             $model = MLModel::where('is_active', true)->first();
-            
-            if (!$model) {
+
+            if (! $model) {
                 return back()->withErrors(['error' => 'No active prediction model available.']);
             }
 
@@ -46,7 +45,8 @@ class PredictionController extends Controller
                 $request->repeat_course_count,
                 $request->self_report_mode,
                 $request->credits_reg_proxy,
-                $request->load_ratio_proxy,
+                // $request->load_ratio_proxy,
+                $request->credits_reg_proxy / 24,
                 $request->attendance_proxy_2wks,
                 $request->ca_missing_count,
                 $request->study_hours_band,
@@ -69,6 +69,8 @@ class PredictionController extends Controller
             // Make prediction using ML service
             $predictionResult = $this->trainingService->predict($model, $features);
 
+            // dd($predictionResult);
+
             return view('predict-result', [
                 'prediction' => $predictionResult,
                 'model' => $model,
@@ -78,7 +80,7 @@ class PredictionController extends Controller
 
         } catch (\Exception $e) {
             return back()->withInput()->withErrors([
-                'error' => 'Prediction failed: ' . $e->getMessage()
+                'error' => 'Prediction failed: '.$e->getMessage(),
             ]);
         }
     }

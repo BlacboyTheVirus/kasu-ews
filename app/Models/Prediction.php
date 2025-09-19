@@ -52,8 +52,27 @@ class Prediction extends Model
         $count = 0;
 
         foreach ($results as $result) {
+            if (empty($result)) {
+                continue;
+            }
+
+            $failProbability = null;
+
+            // Check for new format first (p_fail)
             if (isset($result['p_fail'])) {
-                $total += $result['p_fail'];
+                $failProbability = $result['p_fail'];
+            }
+            // Check for legacy format (probability array)
+            elseif (isset($result['probability']['Fail'])) {
+                $failProbability = $result['probability']['Fail'];
+            }
+            // Fallback: if prediction is 'Fail' but no probability, assume high probability
+            elseif (isset($result['prediction']) && $result['prediction'] === 'Fail') {
+                $failProbability = 0.8; // Default high probability for hard fail predictions
+            }
+
+            if ($failProbability !== null) {
+                $total += $failProbability;
                 $count++;
             }
         }
@@ -67,11 +86,39 @@ class Prediction extends Model
         $riskCounts = ['High-risk' => 0, 'Watch' => 0, 'Low' => 0];
 
         foreach ($results as $result) {
+            if (empty($result)) {
+                continue;
+            }
+
+            $risk = null;
+
+            // Check for direct risk field
             if (isset($result['risk'])) {
-                $riskCounts[$result['risk']] = ($riskCounts[$result['risk']] ?? 0) + 1;
+                $risk = $result['risk'];
+            }
+            // Calculate risk from p_fail if available
+            elseif (isset($result['p_fail'])) {
+                $pFail = $result['p_fail'];
+                if ($pFail >= 0.70) {
+                    $risk = 'High-risk';
+                } elseif ($pFail >= 0.40) {
+                    $risk = 'Watch';
+                } else {
+                    $risk = 'Low';
+                }
+            }
+            // Fallback: use prediction to estimate risk
+            elseif (isset($result['prediction'])) {
+                $risk = $result['prediction'] === 'Fail' ? 'High-risk' : 'Low';
+            }
+
+            if ($risk && isset($riskCounts[$risk])) {
+                $riskCounts[$risk]++;
             }
         }
 
-        return array_keys($riskCounts, max($riskCounts))[0];
+        $maxCount = max($riskCounts);
+
+        return $maxCount > 0 ? array_keys($riskCounts, $maxCount)[0] : 'Low';
     }
 }

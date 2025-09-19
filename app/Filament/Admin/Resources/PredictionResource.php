@@ -24,6 +24,7 @@ class PredictionResource extends Resource
                 Forms\Components\Select::make('ml_model_id')
                     ->relationship('mlModel', 'name')
                     ->required()
+                    ->preload()
                     ->searchable(),
                 Forms\Components\TextInput::make('student_identifier')
                     ->label('Student Identifier')
@@ -33,6 +34,57 @@ class PredictionResource extends Resource
                     ->label('Use Array Input')
                     ->default(false)
                     ->live()
+                    ->columnSpanFull(),
+
+                // Conversion Actions Section
+                Forms\Components\Section::make('Feature Conversion')
+                    ->description('Convert between Key-Value pairs and Array format for easier data entry')
+                    ->schema([
+                        Forms\Components\Placeholder::make('conversion_help')
+                            ->label('')
+                            ->content(function () {
+                                $activeModel = \App\Models\MLModel::where('is_active', true)->first();
+                                $featureCount = $activeModel ? count($activeModel->feature_names) : 0;
+
+                                return "Active model expects {$featureCount} features. Use conversion buttons to switch between input formats.";
+                            })
+                            ->columnSpanFull(),
+
+                        Forms\Components\Actions::make([
+                            Forms\Components\Actions\Action::make('convertToArray')
+                                ->label('Convert to Array Format →')
+                                ->icon('heroicon-o-arrow-right-circle')
+                                ->color('primary')
+                                ->visible(fn ($get) => ! $get('use_json_input'))
+                                ->tooltip('Convert your key-value entries to JSON array format')
+                                ->extraAttributes([
+                                    'x-on:click' => 'convertKeyValueToArray()',
+                                    'x-data' => '',
+                                ]),
+                            Forms\Components\Actions\Action::make('convertToKeyValue')
+                                ->label('← Convert to Key-Value Format')
+                                ->icon('heroicon-o-arrow-left-circle')
+                                ->color('success')
+                                ->visible(fn ($get) => $get('use_json_input'))
+                                ->tooltip('Convert your JSON array to named key-value pairs')
+                                ->extraAttributes([
+                                    'x-on:click' => 'convertArrayToKeyValue()',
+                                    'x-data' => '',
+                                ]),
+                        ])
+                            ->alignCenter()
+                            ->columnSpanFull(),
+
+                        // Hidden field to store feature names for JavaScript access
+                        Forms\Components\Hidden::make('feature_names_json')
+                            ->default(function () {
+                                $activeModel = \App\Models\MLModel::where('is_active', true)->first();
+
+                                return $activeModel ? json_encode($activeModel->feature_names) : '[]';
+                            }),
+                    ])
+                    ->collapsible()
+                    ->collapsed(false)
                     ->columnSpanFull(),
                 Forms\Components\KeyValue::make('input_data')
                     ->label('Input Features')
@@ -63,7 +115,7 @@ class PredictionResource extends Resource
                             ->columnSpan(1)
                             ->hiddenOn('create')
                             ->disabled()
-                            ->rows(4)
+                            ->rows(5)
                             ->formatStateUsing(function ($state, $record) {
                                 return $record ? static::formatPredictionResult($record->logistic_regression_result) : '';
                             }),
@@ -72,7 +124,7 @@ class PredictionResource extends Resource
                             ->columnSpan(1)
                             ->hiddenOn('create')
                             ->disabled()
-                            ->rows(4)
+                            ->rows(5)
                             ->formatStateUsing(function ($state, $record) {
                                 return $record ? static::formatPredictionResult($record->knn_result) : '';
                             }),
@@ -81,7 +133,7 @@ class PredictionResource extends Resource
                             ->columnSpan(1)
                             ->hiddenOn('create')
                             ->disabled()
-                            ->rows(4)
+                            ->rows(5)
                             ->formatStateUsing(function ($state, $record) {
                                 return $record ? static::formatPredictionResult($record->random_forest_result) : '';
                             }),
@@ -111,6 +163,124 @@ class PredictionResource extends Resource
                     ->columnSpanFull()
                     ->collapsed(fn (string $operation): bool => $operation === 'create')
                     ->collapsible(),
+            ])
+            ->extraAttributes([
+                'x-data' => '{
+                    showNotification(message, type = "success") {
+                        // Use Filament notification system if available
+                        if (window.$wire) {
+                            if (type === "success") {
+                                new Notification("Conversion Successful", {
+                                    body: message,
+                                    icon: "/favicon.ico"
+                                });
+                            } else {
+                                new Notification("Conversion Error", {
+                                    body: message,
+                                    icon: "/favicon.ico"
+                                });
+                            }
+                        } else {
+                            alert(message);
+                        }
+                    },
+
+                    convertKeyValueToArray() {
+                        const keyValueComponent = this.$wire.get("data.input_data") || {};
+                        const featureNames = JSON.parse(this.$wire.get("data.feature_names_json") || "[]");
+
+                        if (Object.keys(keyValueComponent).length === 0) {
+                            this.showNotification("No key-value data to convert. Please add some features first.", "error");
+                            return;
+                        }
+
+                        if (featureNames.length === 0) {
+                            this.showNotification("No active ML model found. Please ensure a model is active.", "error");
+                            return;
+                        }
+
+                        // Convert key-value to array in correct order
+                        const arrayData = [];
+                        let foundValues = 0;
+
+                        featureNames.forEach(featureName => {
+                            const value = keyValueComponent[featureName];
+                            arrayData.push(value !== undefined && value !== null ? value : null);
+                            if (value !== undefined && value !== null) foundValues++;
+                        });
+
+                        if (foundValues === 0) {
+                            this.showNotification("No valid values found to convert.", "error");
+                            return;
+                        }
+
+                        // Set the array data and toggle mode
+                        this.$wire.set("data.input_data_json", JSON.stringify(arrayData));
+                        this.$wire.set("data.use_json_input", true);
+
+                        // Clear key-value data to avoid conflicts
+                        this.$wire.set("data.input_data", {});
+
+                        this.showNotification(`Successfully converted ${foundValues} features to array format.`);
+                    },
+
+                    convertArrayToKeyValue() {
+                        const arrayDataJson = this.$wire.get("data.input_data_json") || "[]";
+                        const featureNames = JSON.parse(this.$wire.get("data.feature_names_json") || "[]");
+
+                        if (!arrayDataJson.trim() || arrayDataJson.trim() === "[]") {
+                            this.showNotification("No array data to convert. Please enter some values first.", "error");
+                            return;
+                        }
+
+                        if (featureNames.length === 0) {
+                            this.showNotification("No active ML model found. Please ensure a model is active.", "error");
+                            return;
+                        }
+
+                        try {
+                            const arrayData = JSON.parse(arrayDataJson);
+
+                            if (!Array.isArray(arrayData)) {
+                                this.showNotification("Invalid array format. Please enter a valid JSON array.", "error");
+                                return;
+                            }
+
+                            if (arrayData.length === 0) {
+                                this.showNotification("Array is empty. Please add some values.", "error");
+                                return;
+                            }
+
+                            // Warn if array length doesn\'t match expected feature count
+                            if (arrayData.length !== featureNames.length) {
+                                const proceed = confirm(
+                                    `Array length (${arrayData.length}) doesn\'t match expected features (${featureNames.length}). ` +
+                                    "This may cause prediction errors. Continue anyway?"
+                                );
+                                if (!proceed) return;
+                            }
+
+                            // Convert array to key-value pairs
+                            const keyValueData = {};
+                            arrayData.forEach((value, index) => {
+                                const featureName = featureNames[index] || `Feature_${index}`;
+                                keyValueData[featureName] = value;
+                            });
+
+                            // Set the key-value data and toggle mode
+                            this.$wire.set("data.input_data", keyValueData);
+                            this.$wire.set("data.use_json_input", false);
+
+                            // Clear array data to avoid conflicts
+                            this.$wire.set("data.input_data_json", "");
+
+                            this.showNotification(`Successfully converted ${arrayData.length} values to key-value format.`);
+
+                        } catch (e) {
+                            this.showNotification("Invalid JSON format: " + e.message, "error");
+                        }
+                    }
+                }',
             ]);
     }
 
@@ -226,5 +396,50 @@ class PredictionResource extends Resource
         }
 
         return $formatted;
+    }
+
+    /**
+     * Get the active ML model's feature names for conversion
+     */
+    protected static function getActiveModelFeatureNames(): array
+    {
+        $activeModel = \App\Models\MLModel::where('is_active', true)->first();
+
+        return $activeModel ? $activeModel->feature_names : [];
+    }
+
+    /**
+     * Convert key-value input to ordered array based on feature schema
+     */
+    protected static function convertKeyValueToArray(array $keyValueData, array $featureNames): array
+    {
+        $arrayData = [];
+        foreach ($featureNames as $featureName) {
+            $arrayData[] = $keyValueData[$featureName] ?? null;
+        }
+
+        return $arrayData;
+    }
+
+    /**
+     * Convert array input to key-value pairs based on feature schema
+     */
+    protected static function convertArrayToKeyValue(array $arrayData, array $featureNames): array
+    {
+        $keyValueData = [];
+        foreach ($arrayData as $index => $value) {
+            $featureName = $featureNames[$index] ?? "Feature_$index";
+            $keyValueData[$featureName] = $value;
+        }
+
+        return $keyValueData;
+    }
+
+    /**
+     * Validate that array data matches expected feature count
+     */
+    protected static function validateFeatureCount(array $data, int $expectedCount): bool
+    {
+        return count($data) === $expectedCount;
     }
 }
